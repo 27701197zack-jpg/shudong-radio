@@ -30,12 +30,18 @@
   const SILENT_AFTER_TAPES = 2;      // 铁律 3
   const RECENT_KEEP = 5;             // 最近 5 首避重
 
-  // ---- 关键词 → 维度映射（选歌器用）----
-  const DIM_KEYWORDS = [
-    { dim: ['理想', '事业', '自己'], words: ['加班', '累', '迷茫', '扛', '撑', '工作', '理想', '事业', '前途', '拼'] },
-    { dim: ['爱人'], words: ['前任', '想念', '委屈', '恋爱', '喜欢', '暗恋', '分手', '喜欢她', '忘不了'] },
-    { dim: ['朋友'], words: ['同学', '宿舍', '喝酒', '散伙', '兄弟', '朋友', '聚会', '老友'] },
-    { dim: ['亲人'], words: ['爸妈', '父母', '回家', '老家', '过年', '家人', '奶奶', '姥姥', '外婆', '爸', '妈'] }
+  // ---- 意图 → 维度映射（选歌器用）----
+  // 注意：维度名必须和曲库 dimension 字段里的词一致
+  //      （曲库里是「自我」不是「自己」）
+  const INTENTS = [
+    { name: '打气', dims: ['理想', '事业'], words: ['打气', '提气', '振作', '鼓劲', '加油', '带劲', '来劲', '提神', '醒醒', '来点狠的'] },
+    { name: '解压', dims: ['自我', '多维'], words: ['解压', '放松', '歇歇', '歇一歇', '喘口气', '静一静', '缓缓', '放空', '别想了'] },
+    { name: '怀旧', dims: ['童年', '多维'], words: ['怀旧', '老歌', '想当年', '从前', '以前', '那会儿', '当年', '那时候', '旧时光'] },
+    { name: '倾诉', dims: ['爱人'], words: ['难受', '想哭', '委屈', '心里堵', 'emo', '低落', '堵得慌', '说不出口', '没人懂', '孤单', '孤独'] },
+    { name: '疲惫', dims: ['理想', '事业', '亲人'], words: ['累', '加班', '扛', '撑', '压力', '疲惫', '扛不住', '卷', '熬', '撑不住'] },
+    { name: '朋友', dims: ['朋友'], words: ['同学', '宿舍', '喝酒', '散伙', '兄弟', '朋友', '聚会', '老友', '发小', '同窗'] },
+    { name: '家人', dims: ['亲人'], words: ['爸妈', '父母', '回家', '老家', '过年', '家人', '奶奶', '姥姥', '外婆', '爸', '妈', '家里'] },
+    { name: '爱人', dims: ['爱人'], words: ['前任', '想念', '恋爱', '喜欢', '暗恋', '分手', '忘不了', '她', '他', '喜欢的人'] }
   ];
   const REQUEST_WORDS = /(帮我挑|帮我选|挑一[首首]|来一[首首]|换一[盘首]|放一[首盘]|推荐|点歌|来点|有什么歌|换点)/;
 
@@ -44,6 +50,8 @@
     nodeTimers: [],        // 自动闲聊定时器
     performTimers: [],     // 翻带演出时序
     autoThisTape: 0,      // 铁律 1：本盘已自动起话次数
+    autoSpokeThisTape: false,  // 本盘是否自动起过话
+    userResponded: false,      // 听众对本盘自动闲聊有没有回应
     currentTape: null,
     tapeStartedAt: 0,
     listenerSpokeSinceTape: false,   // 铁律：节点 B 要求听众没发言
@@ -58,6 +66,23 @@
   const S = () => (typeof state !== 'undefined' ? state : null);
 
   const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+
+  // 取节点台词池（按维度优先）
+  function poolOf(node, key, tape) {
+    const nodes = (PC && PC.nodes) || {};
+    const n = nodes[node] || {};
+    const arr = n[key] || [];
+    if (!arr.length) return [];
+    const d = String((tape && tape.dimension) || '');
+    const byDim = (PC.cohost && PC.cohost.fallbacksByDimension) || {};
+    const hit = Object.keys(byDim).find((k) => d.includes(k) && byDim[k] && byDim[k].length);
+    if (hit && (key === 'cohost')) return byDim[hit];
+    return arr;
+  }
+  function pickFrom(arr) {
+    if (!arr || !arr.length) return '';
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
   const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   // ==================================================================
@@ -113,6 +138,7 @@
     if (inputBusy()) return;                                // 铁律 2
     if (st.silentMode) return;                             // 铁律 3
     st.autoThisTape += 1;
+    st.autoSpokeThisTape = true;
     // 阿猫抛 1 句年代画面（基于 clue / bubble），不剧透歌名
     const line = tape.bubble || tape.clue || '';
     if (!line) return;
@@ -120,7 +146,8 @@
     st.lastAutoLine = line;
     await sleep(rnd(WIN.GAP_A[0], WIN.GAP_A[1]));
     if (inputBusy() || st.silentMode) return;
-    const echo = await root.TreeholeAI.cohostReply({ hostLine: line, tape });
+    let echo = await root.TreeholeAI.cohostReply({ hostLine: line, tape, fallbackPool: poolOf('nodeA', 'cohost', tape) });
+    if (!echo) echo = pickFrom(poolOf('nodeA', 'cohost', tape));
     if (echo) say('cohost', echo);
   }
 
@@ -130,6 +157,7 @@
     if (st.silentMode) return;
     if (st.listenerSpokeSinceTape) return;     // 听众已经说过话了 → 不打扰
     st.autoThisTape += 1;
+    st.autoSpokeThisTape = true;
     // 阿猫抛 hooks[0] 的人生维度推想
     const hook = (tape.hooks && tape.hooks[0]) || '';
     if (!hook) return;
@@ -137,7 +165,8 @@
     st.lastAutoLine = hook;
     await sleep(rnd(WIN.GAP_B[0], WIN.GAP_B[1]));
     if (inputBusy() || st.silentMode) return;
-    const echo = await root.TreeholeAI.cohostReply({ hostLine: hook, tape, invite: true });
+    let echo = await root.TreeholeAI.cohostReply({ hostLine: hook, tape, invite: true, fallbackPool: poolOf('nodeB', 'cohost', tape) });
+    if (!echo) echo = pickFrom(poolOf('nodeB', 'cohost', tape));
     if (echo) say('cohost', echo);
   }
 
@@ -145,14 +174,12 @@
     if (inputBusy()) return;
     if (st.silentMode) return;
     const tape = tapeOf();
-    // 阿喵先提醒带子转到头
-    const tip = await root.TreeholeAI.cohostReply({
-      hostLine: '', tape, brief: '转带子', invite: false
-    });
+    // 阿喵先提醒带子转到头（固定台词池，比小模型现生成稳）
+    const tip = pickFrom(poolOf('nodeC', 'cohost', tape));
     say('cohost', tip || '哎，这盘带子转到头了。');
     await sleep(WIN.GAP_C);
     if (inputBusy() || st.silentMode) return;
-    say('host', '要不要再抽一盘？卡带架里还压着不少老货。');
+    say('host', pickFrom(poolOf('nodeC', 'host', tape)) || '要不要再抽一盘？卡带架里还压着不少老货。');
   }
 
   // ==================================================================
@@ -164,10 +191,18 @@
     st.tapeStartedAt = Date.now();
     st.listenerSpokeSinceTape = false;
     st.autoThisTape = 0;
-    // 铁律 3：上一盘有回应就清零，没有回应就累加
+    // 铁律 3：上一盘自动起过话、而听众没回应 → 累加零回应盘数；有回应就清零
+    if (st.autoSpokeThisTape && !st.userResponded) {
+      st.zeroResponseTapes += 1;
+    } else {
+      st.zeroResponseTapes = 0;
+    }
     if (st.zeroResponseTapes >= SILENT_AFTER_TAPES) {
       st.silentMode = true;
     }
+    // 换盘了，重置本盘的响应标记
+    st.autoSpokeThisTape = false;
+    st.userResponded = false;
     arm(() => nodeA(tape), rnd(WIN.A[0], WIN.A[1]));
     arm(() => nodeB(tape), rnd(WIN.B[0], WIN.B[1]));
   }
@@ -185,14 +220,11 @@
     if (st.silentMode) {
       st.silentMode = false;
       st.zeroResponseTapes = 0;
-    } else if (st.autoThisTape > 0 && !st.respondedThisTape) {
-      // 本盘对自动闲聊有回应 → 计数清零
+    }
+    // 听众对本盘自动闲聊有回应 → 零回应计数清零
+    if (st.autoSpokeThisTape) {
+      st.userResponded = true;
       st.zeroResponseTapes = 0;
-      st.respondedThisTape = true;
-    } else if (st.autoThisTape === 0) {
-      // 本盘还没自动起话，不算零回应
-    } else {
-      st.zeroResponseTapes += 1;
     }
   }
 
@@ -223,13 +255,31 @@
     while (recentPlayed.length > RECENT_KEEP) recentPlayed.pop();
   }
 
-  function matchDimension(text) {
-    for (const g of DIM_KEYWORDS) {
-      for (const w of g.words) {
-        if (text.includes(w)) return g.dim;
+  /** 命中哪些意图（多意图可同时命中） */
+  function matchIntents(text) {
+    const hit = [];
+    for (const it of INTENTS) {
+      for (const w of it.words) {
+        if (text.includes(w)) { hit.push(it); break; }
       }
     }
-    return null;
+    return hit;
+  }
+
+  /** 给每一盘磁带按维度打分 */
+  function scoreTape(tape, intents) {
+    if (!intents.length) return 0;
+    const d = String(tape.dimension || '').split('·').filter(Boolean);
+    let score = 0;
+    intents.forEach((it, i) => {
+      // 越靠前命中的意图权重越高（先匹配到的更贴近当下诉求）
+      const w = intents.length - i;
+      it.dims.forEach((dim) => {
+        const idx = d.indexOf(dim);
+        if (idx >= 0) score += (idx === 0 ? 3 : 2) * w;
+      });
+    });
+    return score;
   }
 
   /** 在曲库里挑一盘：①直接命中歌名/歌手 ②按维度关键词 ③避开最近 5 首 */
@@ -243,16 +293,20 @@
     const hit = lib.find(t => (t.title && text.includes(t.title)) || (t.artist && text.includes(t.artist)));
     if (hit) return hit;
 
-    // ② 按维度关键词
-    const dims = matchDimension(text);
+    // ② 按意图 → 维度打分（多意图加权，不是第一个命中就定）
+    const intents = matchIntents(text);
     let pool = lib;
-    if (dims && dims.length) {
-      pool = lib.filter(t => {
-        const d = String(t.dimension || '');
-        return dims.some(x => d.includes(x));
-      });
+    if (intents.length) {
+      const scored = lib
+        .map(t => ({ t, s: scoreTape(t, intents) }))
+        .filter(x => x.s > 0)
+        .sort((a, b) => b.s - a.s);
+      if (scored.length) {
+        const top = scored[0].s;
+        // 同分的一起进池，避免选歌太死板
+        pool = scored.filter(x => x.s >= top - 1).map(x => x.t);
+      }
     }
-    if (!pool.length) pool = lib;
 
     // ③ 避开最近 5 首
     const fresh = pool.filter(t => recentPlayed.indexOf(t.no) < 0);
