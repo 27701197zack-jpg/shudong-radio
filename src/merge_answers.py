@@ -23,6 +23,7 @@ ROOT = pathlib.Path(__file__).parent
 SONGS = ROOT / "songs.json"
 SYNTAX_MAP = ROOT / "clue_syntax.json"
 OVERRIDES = ROOT / "clue_overrides.json"
+BUBBLE_OVERRIDES = ROOT / "bubble_overrides.json"
 MAX_LEN = 22
 
 # v3 规范：只有部分句式强制要求出现年龄/阶段，其余允许用物证、感官、场所
@@ -60,8 +61,10 @@ def main():
         by_file[f] = a
 
     # 手工修正表（不污染 Gemini 的原始答案）
-    if OVERRIDES.exists():
-        ov = json.loads(OVERRIDES.read_text(encoding="utf-8"))
+    for ovfile, label in ((OVERRIDES, "手工修正"), (BUBBLE_OVERRIDES, "气泡改写")):
+        if not ovfile.exists():
+            continue
+        ov = json.loads(ovfile.read_text(encoding="utf-8"))
         for f, patch in ov.items():
             if f in by_file:
                 for k, v in patch.items():
@@ -70,7 +73,7 @@ def main():
                     old = by_file[f].get(k)
                     by_file[f][k] = v
                     if old != v:
-                        print(f"    · 手工修正 {f} / {k}: 「{str(old)[:24]}」→ 「{str(v)[:24]}」")
+                        print(f"    · {label} {f} / {k}: 「{str(old)[:24]}」→ 「{str(v)[:24]}」")
 
     print(f"[1/4] 读到 {len(by_file)} 条答案")
 

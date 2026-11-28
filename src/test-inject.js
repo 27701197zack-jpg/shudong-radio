@@ -108,6 +108,29 @@
     log(leak.length <= 10, '气泡剧透检查（仅猜中后显示，允许少量含线索词）',
         leak.length + '/58 含歌名或答案关键词');
 
+    // 7f. 线索里的年龄必须和发行年对得上（1982 年生 → 年龄 = 发行年 - 1982）
+    {
+      const CN = {零:0,一:1,二:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9};
+      const cn2int = (s) => {
+        s = s.trim();
+        if (s.indexOf('十') >= 0) { const a = s.split('十'); return (CN[a[0]] || 1) * 10 + (CN[a[1]] || 0); }
+        return CN[s] != null ? CN[s] : null;
+      };
+      const mism = [];
+      lib.forEach(t => {
+        const yrs = [...new Set((t.hint || '').match(/(19\d\d|20\d\d)\s*年/g) || [])]
+          .map(y => parseInt(y, 10));
+        if (yrs.length !== 1) return;
+        const m = (t.clue || '').match(/([零一二三四五六七八九十两]{1,3}|\d{1,2})\s*岁/);
+        if (!m) return;
+        const age = /^\d+$/.test(m[1]) ? parseInt(m[1], 10) : cn2int(m[1]);
+        if (age == null) return;
+        const expect = yrs[0] - 1982;
+        if (age !== expect) mism.push(t.answer + ' 发行' + yrs[0] + ' 应' + expect + ' 实' + age);
+      });
+      log(mism.length === 0, '线索年龄与发行年一致（1982年生）', mism.length ? mism.join(' / ') : '全部一致');
+    }
+
     // 8. 谱面条已移除（用户要求只留磁带）
     log(!document.getElementById('scoreStrip'), '谱面条面板已移除');
     log(typeof renderScoreStrip === 'undefined', 'renderScoreStrip 已清除');

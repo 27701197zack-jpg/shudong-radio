@@ -1,0 +1,344 @@
+/**
+ * FM 19.82 · 树洞电台 —— 播音室调度器
+ *
+ * 干两件事：
+ *   1. 双人伴随触发：按「歌曲播放生命周期」自动起话，而不是机械定时刷屏
+ *      节点 A 前奏暖场 / B 中段勾人 / C 播完留白 / D 听众插话
+ *   2. 智能选歌 + 自动翻带演出：听众要歌时，在主线程 1ms 内挑一盘带子，
+ *      然后演出「弹出 → 定位 → 装入播放」，全程可被人类操作打断。
+ *
+ * 铁律（防打扰）：
+ *   1. 单曲上限锁：每盘磁带最多主动伴随 2 次
+ *   2. 输入保护锁：听众在打字时，立刻暂停所有自动定时器
+ *   3. 沉默退让：连续 2 盘磁带零回应 → 静默陪伴模式
+ *   4. 猜歌防剧透：没猜出歌名时，传给模型的上下文不含歌名/歌手
+ */
+(function (root) {
+  const PC = root.PersonaConfig || {};
+
+  // ---- 节点时间窗（毫秒）----
+  const WIN = {
+    A: [6000, 8000],      // 前奏暖场
+    B: [28000, 38000],    // 中段勾人
+    C: 10000,             // 播完留白
+    GAP_A: [2200, 2800],  // 阿猫 → 阿喵 停顿
+    GAP_B: [2500, 3000],
+    GAP_C: 2000,
+    GAP_D: [2200, 2800]
+  };
+  const MAX_AUTO_PER_TAPE = 2;      // 铁律 1
+  const SILENT_AFTER_TAPES = 2;      // 铁律 3
+  const RECENT_KEEP = 5;             // 最近 5 首避重
+
+  // ---- 关键词 → 维度映射（选歌器用）----
+  const DIM_KEYWORDS = [
+    { dim: ['理想', '事业', '自己'], words: ['加班', '累', '迷茫', '扛', '撑', '工作', '理想', '事业', '前途', '拼'] },
+    { dim: ['爱人'], words: ['前任', '想念', '委屈', '恋爱', '喜欢', '暗恋', '分手', '喜欢她', '忘不了'] },
+    { dim: ['朋友'], words: ['同学', '宿舍', '喝酒', '散伙', '兄弟', '朋友', '聚会', '老友'] },
+    { dim: ['亲人'], words: ['爸妈', '父母', '回家', '老家', '过年', '家人', '奶奶', '姥姥', '外婆', '爸', '妈'] }
+  ];
+  const REQUEST_WORDS = /(帮我挑|帮我选|挑一[首首]|来一[首首]|换一[盘首]|放一[首盘]|推荐|点歌|来点|有什么歌|换点)/;
+
+  // ---- 状态 ----
+  const st = {
+    nodeTimers: [],        // 自动闲聊定时器
+    performTimers: [],     // 翻带演出时序
+    autoThisTape: 0,      // 铁律 1：本盘已自动起话次数
+    currentTape: null,
+    tapeStartedAt: 0,
+    listenerSpokeSinceTape: false,   // 铁律：节点 B 要求听众没发言
+    zeroResponseTapes: 0,  // 铁律 3
+    silentMode: false,     // 铁律 3
+    inputBusy: false,      // 铁律 2
+    lastAutoLine: '',
+    seq: 0
+  };
+
+  // state 是页面脚本里的顶层 const —— 全局词法绑定，不在 window 上，只能用裸标识符取
+  const S = () => (typeof state !== 'undefined' ? state : null);
+
+  const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  // ==================================================================
+  // 铁律 2：输入保护
+  // ==================================================================
+  function inputBusy() {
+    if (st.inputBusy) return true;
+    const stt = S();
+    if (stt && stt.isReplyMode) return true;
+    const el = document.getElementById('replyInput');
+    return !!(el && document.activeElement === el);
+  }
+
+  function clearNodeTimers() {
+    st.nodeTimers.forEach(clearTimeout);
+    st.nodeTimers = [];
+  }
+
+  function arm(fn, delay) {
+    const t = setTimeout(() => {
+      st.nodeTimers = st.nodeTimers.filter(x => x !== t);
+      fn();
+    }, delay);
+    st.nodeTimers.push(t);
+    return t;
+  }
+
+  // ==================================================================
+  // 渲染（复用页面已有的聊天流）
+  // ==================================================================
+  function say(role, text) {
+    if (typeof root.appendHostMessage === 'function') {
+      root.appendHostMessage(text, false, role);
+    }
+  }
+
+  function tapeOf() {
+    const stt = S();
+    return (stt && stt.selectedTape) || null;
+  }
+
+  /** 当前是否处于「猜歌未揭晓」状态（铁律 4） */
+  function guessing() {
+    const stt = S();
+    return !!(stt && stt.pendingGuessTape);
+  }
+
+  // ==================================================================
+  // 节点 A / B / C
+  // ==================================================================
+  async function nodeA(tape) {
+    if (st.autoThisTape >= MAX_AUTO_PER_TAPE) return;      // 铁律 1
+    if (inputBusy()) return;                                // 铁律 2
+    if (st.silentMode) return;                             // 铁律 3
+    st.autoThisTape += 1;
+    // 阿猫抛 1 句年代画面（基于 clue / bubble），不剧透歌名
+    const line = tape.bubble || tape.clue || '';
+    if (!line) return;
+    say('host', line);
+    st.lastAutoLine = line;
+    await sleep(rnd(WIN.GAP_A[0], WIN.GAP_A[1]));
+    if (inputBusy() || st.silentMode) return;
+    const echo = await root.TreeholeAI.cohostReply({ hostLine: line, tape });
+    if (echo) say('cohost', echo);
+  }
+
+  async function nodeB(tape) {
+    if (st.autoThisTape >= MAX_AUTO_PER_TAPE) return;
+    if (inputBusy()) return;
+    if (st.silentMode) return;
+    if (st.listenerSpokeSinceTape) return;     // 听众已经说过话了 → 不打扰
+    st.autoThisTape += 1;
+    // 阿猫抛 hooks[0] 的人生维度推想
+    const hook = (tape.hooks && tape.hooks[0]) || '';
+    if (!hook) return;
+    say('host', hook);
+    st.lastAutoLine = hook;
+    await sleep(rnd(WIN.GAP_B[0], WIN.GAP_B[1]));
+    if (inputBusy() || st.silentMode) return;
+    const echo = await root.TreeholeAI.cohostReply({ hostLine: hook, tape, invite: true });
+    if (echo) say('cohost', echo);
+  }
+
+  async function nodeC() {
+    if (inputBusy()) return;
+    if (st.silentMode) return;
+    const tape = tapeOf();
+    // 阿喵先提醒带子转到头
+    const tip = await root.TreeholeAI.cohostReply({
+      hostLine: '', tape, brief: '转带子', invite: false
+    });
+    say('cohost', tip || '哎，这盘带子转到头了。');
+    await sleep(WIN.GAP_C);
+    if (inputBusy() || st.silentMode) return;
+    say('host', '要不要再抽一盘？卡带架里还压着不少老货。');
+  }
+
+  // ==================================================================
+  // 对外：绑定播放生命周期
+  // ==================================================================
+  function onTapePlayed(tape) {
+    clearNodeTimers();
+    st.currentTape = tape;
+    st.tapeStartedAt = Date.now();
+    st.listenerSpokeSinceTape = false;
+    st.autoThisTape = 0;
+    // 铁律 3：上一盘有回应就清零，没有回应就累加
+    if (st.zeroResponseTapes >= SILENT_AFTER_TAPES) {
+      st.silentMode = true;
+    }
+    arm(() => nodeA(tape), rnd(WIN.A[0], WIN.A[1]));
+    arm(() => nodeB(tape), rnd(WIN.B[0], WIN.B[1]));
+  }
+
+  function onPlaybackEnded() {
+    clearNodeTimers();
+    arm(() => nodeC(), WIN.C);
+  }
+
+  /** 节点 D：听众插话 —— 立刻中止一切自动定时器和正在进行的推理 */
+  function onListenerSaid() {
+    clearNodeTimers();
+    st.listenerSpokeSinceTape = true;
+    // 铁律 3：听众一开口就退出静默模式
+    if (st.silentMode) {
+      st.silentMode = false;
+      st.zeroResponseTapes = 0;
+    } else if (st.autoThisTape > 0 && !st.respondedThisTape) {
+      // 本盘对自动闲聊有回应 → 计数清零
+      st.zeroResponseTapes = 0;
+      st.respondedThisTape = true;
+    } else if (st.autoThisTape === 0) {
+      // 本盘还没自动起话，不算零回应
+    } else {
+      st.zeroResponseTapes += 1;
+    }
+  }
+
+  function setInputBusy(busy) {
+    st.inputBusy = !!busy;
+    if (busy) {
+      clearNodeTimers();          // 铁律 2：立刻暂停
+    } else if (!st.silentMode && st.currentTape) {
+      // 离开输入态后重新按剩余时间补上节点
+      const elapsed = Date.now() - st.tapeStartedAt;
+      const remainA = rnd(WIN.A[0], WIN.A[1]) - elapsed;
+      const remainB = rnd(WIN.B[0], WIN.B[1]) - elapsed;
+      if (remainA > 0 && st.autoThisTape < MAX_AUTO_PER_TAPE) arm(() => nodeA(st.currentTape), remainA);
+      if (remainB > 0 && st.autoThisTape < MAX_AUTO_PER_TAPE) arm(() => nodeB(st.currentTape), remainB);
+    }
+  }
+
+  // ==================================================================
+  // 智能选歌（1ms，主线程；绝不把 58 首歌单塞进 prompt）
+  // ==================================================================
+  const recentPlayed = [];
+
+  function markPlayed(tape) {
+    if (!tape) return;
+    const i = recentPlayed.indexOf(tape.no);
+    if (i >= 0) recentPlayed.splice(i, 1);
+    recentPlayed.unshift(tape.no);
+    while (recentPlayed.length > RECENT_KEEP) recentPlayed.pop();
+  }
+
+  function matchDimension(text) {
+    for (const g of DIM_KEYWORDS) {
+      for (const w of g.words) {
+        if (text.includes(w)) return g.dim;
+      }
+    }
+    return null;
+  }
+
+  /** 在曲库里挑一盘：①直接命中歌名/歌手 ②按维度关键词 ③避开最近 5 首 */
+  function pickTape(userText) {
+    // TAPE_LIBRARY 同样是页面里的顶层 const（全局词法绑定，不在 window 上）
+    const lib = (typeof TAPE_LIBRARY !== 'undefined' ? TAPE_LIBRARY : []).filter(t => t && t.md);
+    if (!lib.length) return null;
+    const text = String(userText || '');
+
+    // ① 直接命中歌名 / 歌手
+    const hit = lib.find(t => (t.title && text.includes(t.title)) || (t.artist && text.includes(t.artist)));
+    if (hit) return hit;
+
+    // ② 按维度关键词
+    const dims = matchDimension(text);
+    let pool = lib;
+    if (dims && dims.length) {
+      pool = lib.filter(t => {
+        const d = String(t.dimension || '');
+        return dims.some(x => d.includes(x));
+      });
+    }
+    if (!pool.length) pool = lib;
+
+    // ③ 避开最近 5 首
+    const fresh = pool.filter(t => recentPlayed.indexOf(t.no) < 0);
+    const finalPool = fresh.length ? fresh : pool;
+    return finalPool[Math.floor(Math.random() * finalPool.length)];
+  }
+
+  // ==================================================================
+  // 自动翻带演出（约 1.5s，可被人类操作打断）
+  // ==================================================================
+  function clearPerform() {
+    st.performTimers.forEach(clearTimeout);
+    st.performTimers = [];
+    st.performing = false;
+  }
+
+  function performSwap(targetTape) {
+    if (!targetTape) return false;
+    clearPerform();
+    st.performing = true;
+    const t0 = performance.now();
+
+    // 0.0s 切回 Walkman 视图
+    if (typeof root.switchToWalkmanMode === 'function') root.switchToWalkmanMode();
+    // 0.2s 弹出卡带架
+    st.performTimers.push(setTimeout(() => {
+      if (!st.performing) return;
+      if (typeof root.toggleEjectDrawer === 'function') root.toggleEjectDrawer(true);
+    }, 200));
+    // 0.5s 滚动定位 + 高亮
+    st.performTimers.push(setTimeout(() => {
+      if (!st.performing) return;
+      const card = document.querySelector('#tapeShelfList button[onclick*="' + targetTape.no + '"]');
+      if (card) {
+        card.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        card.classList.add('ring-2', 'ring-[#ffae52]');
+        st.performTimers.push(setTimeout(() => card.classList.remove('ring-2', 'ring-[#ffae52]'), 900));
+      }
+    }, 500));
+    // 1.2s 装入播放
+    st.performTimers.push(setTimeout(() => {
+      if (!st.performing) return;
+      const stt = S();
+      if (stt) stt.selectedTape = targetTape;
+      if (typeof root.insertAndPlaySelectedTape === 'function') root.insertAndPlaySelectedTape();
+      st.performing = false;
+    }, 1200));
+    return true;
+  }
+
+  // ==================================================================
+  // 策略判定
+  // ==================================================================
+  /**
+   * 听众要歌 / 求推荐：
+   *   正在播磁带 → 不强切，交给气泡里的「递带按钮」
+   *   没在播       → 直接翻带演出
+   */
+  function handleRequest(userText) {
+    const text = String(userText || '');
+    const wantsSong = REQUEST_WORDS.test(text);
+    const venting = /累|难受|想哭|烦|压力大|撑不住|心里堵|emo|低落/.test(text);
+    if (!wantsSong && !venting) return { action: 'none' };
+    const target = pickTape(text);
+    if (!target) return { action: 'none' };
+    const stt = S();
+    const playing = !!(stt && stt.isPlaying);
+    if (playing) return { action: 'offer', tape: target };
+    return { action: 'perform', tape: target };
+  }
+
+  root.Studio = {
+    onTapePlayed,
+    onPlaybackEnded,
+    onListenerSaid,
+    setInputBusy,
+    pickTape,
+    performSwap,
+    handleRequest,
+    markPlayed,
+    clearPerform,
+    clearNodeTimers,
+    // 测试用
+    _state: st,
+    _recent: recentPlayed,
+    _inputBusy: inputBusy,
+    _guessing: guessing
+  };
+})(window);

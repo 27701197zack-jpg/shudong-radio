@@ -141,5 +141,81 @@
     log(AI()._publicScreen.length <= 6, '公屏记忆池不超过 6 条', '当前 ' + AI()._publicScreen.length + ' 条');
   }
 
+  // ================= I. Jasmine 追加验收项 =================
+  const AI2 = () => window.TreeholeAI;
+  const ST = () => window.Studio;
+
+  // 1. 输入框聚焦时，自动闲聊定时器被暂停
+  {
+    const before = ST()._state.nodeTimers.length;
+    const inp = document.getElementById('replyInput');
+    inp.focus();
+    inp.dispatchEvent(new FocusEvent('focus'));
+    await sleep(300);
+    const during = ST()._state.nodeTimers.length;
+    inp.blur();
+    inp.dispatchEvent(new FocusEvent('blur'));
+    log(during === 0 && ST()._inputBusy() === false,
+        '输入保护锁：聚焦时清空自动定时器、失焦后恢复',
+        '聚焦前 ' + before + ' 个定时器 → 聚焦时 ' + during + ' 个');
+  }
+
+  // 2. 未猜出歌名时，传给 Worker 的上下文不含歌名与艺人
+  {
+    const tape = { title: '海阔天空', artist: 'Beyond', hint: 'Beyond 1993 年《乐与怒》', clue: '三十出头那几年', bubble: '回不去的地方，歌里替我们记着。', hooks: ['你第一次听这首歌是多大？'] };
+    // 直接调用内部构建函数：spoilerSafe=true 时上下文里不能出现歌名/艺人
+    const captured = [];
+    const origPost = AI2()._capture;
+    AI2()._capture = (msg) => captured.push(msg);
+    await AI2().generateReply({ userText: '我今天有点累。', tape, hook: '', history: [], spoilerSafe: true });
+    await sleep(300);
+    AI2()._capture = origPost;
+    const ctx = captured.join('\n');
+    log(ctx.length > 0 && !ctx.includes('海阔天空') && !ctx.includes('Beyond'),
+        '猜歌防剧透：上下文不含歌名与艺人',
+        ctx.length > 0 ? ('上下文 ' + ctx.length + ' 字，无歌名/艺人 ✓') : '未捕获到上下文');
+  }
+
+  // 3. 「帮我挑一首打气的歌」→ 选歌 + 完整跑完演出
+  {
+    const picked = ST().pickTape('帮我挑一首打气的歌');
+    log(!!picked && !!picked.no, '选歌器：按「打气/累」命中维度磁带', picked ? ('#' + picked.no + ' ' + picked.title + '｜' + picked.dimension) : '没选到');
+    const t0 = Date.now();
+    const ok = ST().performSwap(picked);
+    await sleep(2200);
+    log(ok && Date.now() - t0 >= 1200 && state.selectedTape === picked,
+        '自动翻带演出：弹出 → 定位 → 装入播放',
+        '用时 ' + ((Date.now() - t0) / 1000).toFixed(1) + 's，当前 #' + state.selectedTape.no);
+  }
+
+  // 4. 正在播放时倾诉心事 → 不强切，改为递带按钮
+  {
+    const cur = state.selectedTape;
+    const r = ST().handleRequest('我今天心里有点难受');
+    log(r.action === 'offer' && r.tape && r.tape.no !== cur.no,
+        '策略 2：正在播放时不强切，改为递带邀请',
+        '当前 #' + cur.no + ' → 推荐 #' + (r.tape ? r.tape.no : '-'));
+    // 页面上确实出现按钮
+    const inp = document.getElementById('replyInput');
+    inp.value = '我今天心里有点难受';
+    handleSendMessage({ preventDefault() {} });
+    await sleep(6000);
+    const btn = [...document.querySelectorAll('#messageList button')].find(b => /换上阿猫挑的/.test(b.textContent));
+    log(!!btn, '递带按钮已渲染在气泡下方', btn ? ('「' + btn.textContent.trim() + '」') : '没找到按钮');
+  }
+
+  // 5. 演出中途用户点击其他磁带 → 立即中止
+  {
+    const other = (TAPE_LIBRARY || []).find(t => t.no !== state.selectedTape.no);
+    ST().performSwap(other);
+    await sleep(400);                       // 演出进行中（0.5s 定位那一步附近）
+    const cards = document.querySelectorAll('#tapeShelfList button');
+    if (cards.length > 1) cards[0].click(); // 模拟用户手动点另一盘
+    await sleep(1600);
+    const nowTape = state.selectedTape.no;
+    log(nowTape !== other.no, '手势打断：演出中途点其他磁带能中止自动演出',
+        '目标 #' + other.no + ' → 实际 #' + nowTape);
+  }
+
   const d = document.createElement('pre'); d.id = 'TESTOUT'; d.textContent = out.join('\n'); document.body.appendChild(d);
 })();

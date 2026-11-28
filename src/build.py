@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-树洞电台 · 32和弦版 构建脚本
+树洞电台 · 32和弦版 构建脚本（旧版页面专用）
+
+⚠️ 现在的正本是项目根目录的 index.html。build.py 从旧版 radio.src.html 重建，
+不包含双人电台 AI 模块，输出到 src/legacy-radio.html 仅作参考。
+改文案 / 加歌请用 src/sync_songs.py。
 ------------------------------------------------------------------
 把「树洞电台」网页 + 「32和弦 MD 播放器」的 chord32.js 引擎 + 一整个文件夹
 的 32和弦 MD 乐谱，合成一个自包含的 HTML 单文件。
@@ -28,7 +32,10 @@ ENGINE_SRC = ROOT / "chord32.js"
 META_SRC = ROOT / "songs.json"
 
 DEFAULT_SONGS = pathlib.Path.home() / "Desktop" / "未命名文件夹"
-DEFAULT_OUT = ROOT / "树洞电台.html"
+# 注意：正本是项目根目录的 index.html（用户新版页面 + 双人电台 AI 模块）。
+# build.py 只能从旧版 radio.src.html 重建「没有 AI 模块的旧页面」，
+# 写到 src/ 下，避免误覆盖正本。改文案请用 src/sync_songs.py。
+DEFAULT_OUT = ROOT / "legacy-radio.html"
 
 # 乐谱文件夹里的冗余文件（文件名与内容对不上 / 与其他文件重复）
 #   083_大约在冬季_32和弦改.md → 内容其实是《容易受伤的女人》，与 028 逐字相同
