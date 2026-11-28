@@ -115,6 +115,47 @@ UI 音效（咔哒、弹出）和 32 和弦引擎原本各开一个 `AudioContex
 装带时零延迟。用 `DOMContentLoaded` 而非 `load` 触发 —— 页面引了 tailwind CDN，
 `load` 事件可能迟迟不来。
 
+## 端侧模型（models/minimind2-onnx）
+
+页面内置一个**跑在浏览器里的 MiniMind2 小模型**，用来做树洞电台的 AI 陪聊。
+模型与页面同级，走相对路径 `./models/minimind2-onnx`，离线可用。
+
+| 文件 | 说明 |
+|---|---|
+| `onnx/model_q4.onnx` | **76.1 MB**，4-bit 量化（MatMulNBits，block_size=64） |
+| `config.json` / `generation_config.json` | 模型配置 |
+| `tokenizer.json` / `tokenizer_config.json` / `special_tokens_map.json` | 分词器（`chat_template` 已内嵌进 tokenizer_config.json，transformers.js 从那里读） |
+| `chat_template.jinja` | 对话模板（HF 侧工具用） |
+
+- 底模：`jingyaogong/MiniMind2`（0.1B，LlamaForCausalLM 标准格式）
+- 导出：自建流水线（`src/export_with_cache.py` → `src/export_onnx_q4.py`）
+- 运行：`@huggingface/transformers@3`，`dtype: 'q4'`
+
+### 为什么是这几个文件
+
+transformers.js v3 按 `dtype` 决定文件名：`q4` → `onnx/model_q4.onnx`。
+它要求 ONNX **带 KV cache**，且 IO 命名必须是：
+输入 `input_ids / attention_mask / position_ids / past_key_values.{i}.key / past_key_values.{i}.value`，
+输出 `logits / present.{i}.key / present.{i}.value`。optimum 的 Llama 配置不支持导出
+with-past 变体，所以 KV cache 版是自建脚本导的（`src/export_with_cache.py`）。
+
+### 两个踩过的坑
+
+1. **WebGPU 后端会算错。** onnxruntime-web 的 WebGPU EP 不完整支持 int4 kernel：
+   - BlockQ4（`DequantizeLinear`）→ **静默算错，输出乱码**
+   - MatMulNBits → 明确报错 `cannot convert shape`
+   所以 `index.html` 的 `detectDevice()` 对 `q4` 直接返回 `'wasm'`（只改后端选择，未动 UI）。
+
+2. **ORT 1.32 的 4-bit 动态量化器有 bug**（`must be 8-bit before packing as 4-bit values`），
+   且 1.19+ 的动态量化产出的是 `MatMulInteger(uint4)`，onnxruntime-web 加载不了。
+   最终走 `matmul_nbits_quantizer` + `QuantFormat.QDQ`。
+
+### 体积
+
+单文件 76.1 MB，低于 GitHub 单文件 100 MB 硬限制（push 时只有「建议 <50MB」的 warning）。
+实测从 GitHub Pages 拉取约 **55 秒**（1.4 MB/s），页面在此期间保持预设树洞模式，
+模型就绪后自动切换。
+
 ## 版权
 
 原曲版权归原作者及出版方所有。本仓库只收录**乐谱转写与编曲实现**。
