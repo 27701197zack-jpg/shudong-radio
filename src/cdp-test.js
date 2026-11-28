@@ -55,6 +55,22 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await send('Runtime.enable');
   await send('Page.enable');
 
+  // 可选：把本地测试脚本直接注入线上页面（无法改文件的场景）
+  const injectFile = process.argv[4];
+  if (injectFile) {
+    const fs = require('fs');
+    const code = fs.readFileSync(injectFile, 'utf8');
+    await sleep(2500);
+    const r = await send('Runtime.evaluate', {
+      expression: code,
+      awaitPromise: false,
+      returnByValue: true,
+    });
+    if (r.exceptionDetails) {
+      console.log('[debug] 注入异常:', JSON.stringify(r.exceptionDetails).slice(0, 300));
+    }
+  }
+
   // 等页面加载 + 测试脚本跑完
   await sleep(waitMs);
 
