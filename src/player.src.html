@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+<meta charset="UTF-8"><style id="qw-theme">:root {
+  --contextual-navbar-foreground-color: #000000 !important;
+  --connection-foreground-color: #FFFFFF !important;
+  --automation-foreground-color: #FFFFFF !important;
+  --global-navbar-background-color: #F3F3F7 !important;
+  --accent-foreground-color: #FFFFFF !important;
+  --primary-foreground-color: #000000 !important;
+  --measure-foreground-color: #CB7600 !important;
+  --dimension-foreground-color: #1B84BF !important;
+  --warning-background-color: #FF9800 !important;
+  --warning-foreground-color: #000000 !important;
+  --success-background-color: #27700E !important;
+  --info-foreground-color: #FFFFFF !important;
+  --secondary-foreground-color: #000000 !important;
+  --info-background-color: #2196F3 !important;
+  --measure-background-color: #FFF8EF !important;
+  --contextual-navbar-background-color: #FFFFFF !important;
+  --accent-background-color: #4200DB !important;
+  --visualization-background-color: #6842FF !important;
+  --connection-background-color: #FF4B14 !important;
+  --secondary-background-color: #F9F9FB !important;
+  --danger-background-color: #C82745 !important;
+  --automation-background-color: #D600BA !important;
+  --success-foreground-color: #FFFFFF !important;
+  --danger-foreground-color: #FFFFFF !important;
+  --dimension-background-color: #EEF8FF !important;
+  --insight-foreground-color: #FFFFFF !important;
+  --primary-background-color: #FFFFFF !important;
+  --insight-background-color: #78008A !important;
+  --visualization-foreground-color: #FFFFFF !important;
+  --global-navbar-foreground-color: #5A5A5B !important;
+  --chat-column-base: 720px !important;
+  --chat-column-max: 720px !important;
+  --color-bg: #faf9fc !important;
+  --color-navbar-bg: #f9f9fb !important;
+  --color-navbar-fg: #131920 !important;
+  --color-navbar-divider: rgba(0, 0, 0, .12) !important;
+  --color-leftnav-bg: #ffffff !important;
+  --color-bg-chat-view: #f9f9fb !important;
+  --color-bg-secondary: #ffffff !important;
+  --color-bg-tertiary: #f9fafb !important;
+  --color-bg-hover: #f3f4f6 !important;
+  --color-surface: #f9fafb !important;
+  --color-surface-hover: #f3f4f6 !important;
+  --color-surface-active: #e5e7eb !important;
+  --color-border: rgba(0, 0, 0, .12) !important;
+  --color-border-light: rgba(0, 0, 0, .06) !important;
+  --color-border-strong: #d1d5db !important;
+  --background-toggle-off-default: rgba(255, 255, 255, 0) !important;
+  --color-primary: #4200db !important;
+  --color-primary-dark: #35009e !important;
+  --color-primary-light: #8575ff !important;
+  --color-primary-bg: #e8e6ff !important;
+  --color-primary-hover-border: #35009e !important;
+  --color-nav-icon-active: #4200db !important;
+  --color-nav-hover-border: #4200db !important;
+  --color-primary-alpha-3: color-mix(in srgb, #4200db 3%, transparent) !important;
+  --color-primary-alpha-5: color-mix(in srgb, #4200db 5%, transparent) !important;
+  --color-primary-alpha-8: color-mix(in srgb, #4200db 8%, transparent) !important;
+  --color-primary-alpha-12: color-mix(in srgb, #4200db 12%, transparent) !important;
+  --color-primary-alpha-15: color-mix(in srgb, #4200db 15%, transparent) !important;
+  --color-primary-alpha-20: color-mix(in srgb, #4200db 20%, transparent) !important;
+  --color-primary-alpha-25: color-mix(in srgb, #4200db 25%, transparent) !important;
+  --color-primary-alpha-30: color-mix(in srgb, #4200db 30%, transparent) !important;
+  --color-primary-alpha-40: color-mix(in srgb, #4200db 40%, transparent) !important;
+  --color-primary-alpha-50: color-mix(in srgb, #4200db 50%, transparent) !important;
+  --color-primary-alpha-60: color-mix(in srgb, #4200db 60%, transparent) !important;
+  --color-primary-subtle: color-mix(in srgb, #4200db 12%, transparent) !important;
+  --color-primary-border: color-mix(in srgb, #4200db 30%, transparent) !important;
+  --color-focus-ring: #4200db !important;
+  --color-sidebar-hover: color-mix(in srgb, #4200db 12%, transparent) !important;
+  --color-sidebar-hover-solid: color-mix(in srgb, #4200db 12%, #faf9fc) !important;
+  --block-selection-outline-offset: 2px !important;
+  --color-accent: #4200db !important;
+  --color-accent-foreground: #4200db !important;
+  --color-accent-dark: #35009e !important;
+  --color-accent-light: #e8e6ff !important;
+  --color-accent-inverse: #ffffff !important;
+  --color-link: #4200db !important;
+  --color-brand-ai-gradient-start: #6842ff !important;
+  --color-brand-ai-gradient-mid: #d600ba !important;
+  --color-brand-ai-gradient-end: #ff4b14 !important;
+  --color-brand-kiro: #9147ff !important;
+  --color-primary-gradient-end: #e8e6ff !important;
+  --color-primary-bg-solid: #e8e6ff !important;
+  --color-user-bubble: #F3F3F7 !important;
+  --color-user-bubble-text: #131920 !important;
+  --color-text: #131920 !important;
+  --color-text-secondary: #5e5e5e !important;
+  --color-text-tertiary: #656871 !important;
+  --color-text-muted: #656871 !important;
+  --color-text-on-primary: #ffffff !important;
+  --color-success: #00802f !important;
+  --color-success-dark: #00471e !important;
+  --color-success-light: #d9ffd6 !important;
+  --color-success-hover: #005c26 !important;
+  --color-success-bg: #e6f5eb !important;
+  --color-success-border: #b3d9bf !important;
+  --color-success-foreground: #00802f !important;
+  --color-success-dark-foreground: #00471e !important;
+  --color-success-text: #00471e !important;
+  --color-error: #db0000 !important;
+  --color-error-dark: #700000 !important;
+  --color-error-light: #ffe0e0 !important;
+  --color-error-hover: #ffe0e0 !important;
+  --color-error-bg: #fceaea !important;
+  --color-error-border: #f2cccc !important;
+  --color-error-active-border: #db0000 !important;
+  --color-error-foreground: #db0000 !important;
+  --color-error-dark-foreground: #700000 !important;
+  --color-error-inverse: #ffffff !important;
+  --color-error-text: #700000 !important;
+  --color-warning: #f2b100 !important;
+  --color-warning-dark: #573a00 !important;
+  --color-warning-light: #fffbbd !important;
+  --color-warning-hover: #db9200 !important;
+  --color-warning-bg: #fef7e6 !important;
+  --color-warning-border: #f9dfa3 !important;
+  --color-warning-foreground: #f2b100 !important;
+  --color-warning-dark-foreground: #573a00 !important;
+  --color-warning-inverse: #573a00 !important;
+  --color-surface-warning: #fffbbd !important;
+  --color-text-warning: #573a00 !important;
+  --color-info: #006ce0 !important;
+  --color-info-dark: #002a66 !important;
+  --color-info-light: #d1f1ff !important;
+  --color-info-hover: #003b8f !important;
+  --color-info-bg: #ebf3fc !important;
+  --color-info-border: #b3d1f0 !important;
+  --color-info-foreground: #006ce0 !important;
+  --color-info-dark-foreground: #002a66 !important;
+  --color-info-inverse: #ffffff !important;
+  --color-overlay: rgba(0, 0, 0, .5) !important;
+  --color-shadow: rgba(0, 0, 0, .08) !important;
+  --color-hover: rgba(0, 0, 0, .05) !important;
+  --color-tooltip-bg: rgba(0, 0, 0, .85) !important;
+  --color-tooltip-text: #ffffff !important;
+  --color-voice-purple: #8575ff !important;
+  --color-voice-purple-dark: #4200db !important;
+  --color-voice-purple-light: #8575ff !important;
+  --color-voice-red: #db0000 !important;
+  --color-voice-red-dark: #700000 !important;
+  --color-voice-amber: #f2b100 !important;
+  --color-voice-purple-glow: rgba(66, 0, 219, .4) !important;
+  --color-voice-red-glow: rgba(219, 0, 0, .4) !important;
+  --font-sans: "Amazon Ember", "Helvetica Neue", "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
+  --font-mono: "SF Mono", "Monaco", "Menlo", "Consolas", monospace !important;
+  --text-2xs: .5625rem !important;
+  --text-xs: .625rem !important;
+  --text-sm: .6875rem !important;
+  --text-base: .75rem !important;
+  --text-md: .8125rem !important;
+  --text-lg: .875rem !important;
+  --text-xl: 1rem !important;
+  --text-2xl: 1.125rem !important;
+  --text-3xl: 1.25rem !important;
+  --text-4xl: 1.5rem !important;
+  --text-5xl: 2rem !important;
+  --spacing-1: calc(.25rem * 1) !important;
+  --spacing-1-5: calc(.25rem * 1.5) !important;
+  --spacing-2: calc(.25rem * 2) !important;
+  --spacing-3: calc(.25rem * 3) !important;
+  --spacing-4: calc(.25rem * 4) !important;
+  --spacing-5: calc(.25rem * 5) !important;
+  --spacing-6: calc(.25rem * 6) !important;
+  --spacing-7: calc(.25rem * 7) !important;
+  --spacing-8: calc(.25rem * 8) !important;
+  --spacing-9: calc(.25rem * 9) !important;
+  --spacing-10: calc(.25rem * 10) !important;
+  --border-radius-rounded-lg: 8px !important;
+  --radius-sm: 6px !important;
+  --radius-md: 10px !important;
+  --radius-card: 12px !important;
+  --radius-lg: 16px !important;
+  --radius-pill: 8px !important;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .05) !important;
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, .08) !important;
+  --shadow-lg: 0 4px 16px 4px rgba(0, 0, 0, .16), 0 2px 6px 1px rgba(0, 0, 0, .16) !important;
+  --color-success-bg-solid: #d9ffd6 !important;
+  --color-error-bg-solid: #ffe0e0 !important;
+  --color-error-border-solid: #ffe0e0 !important;
+  --color-warning-bg-solid: #fffbbd !important;
+  --color-warning-text: #573a00 !important;
+  --color-info-bg-solid: #d1f1ff !important;
+  --color-info-bg-solid-alt: #d1f1ff !important;
+  --color-info-text: #002a66 !important;
+  --color-info-text-alt: #002a66 !important;
+  --color-emerald: #10b981 !important;
+  --color-teal: #4ecdc4 !important;
+  --color-code-bg: #F3F3F7 !important;
+  --color-code-header-bg: #f1f3f5 !important;
+  --color-code-text: #24292e !important;
+  --color-code-border: #e1e4e8 !important;
+  --color-code-muted: #6a737d !important;
+  --color-inline-code-bg: #F3F3F7 !important;
+  --color-inline-code-text: #24292e !important;
+  --color-inline-code-border: #e1e4e8 !important;
+  --color-scrollbar-thumb: #d1d5db !important;
+  --color-scrollbar-track: transparent !important;
+  --qs-data-cat-01: #4338CA !important;
+  --qs-data-cat-02: #D97706 !important;
+  --qs-data-cat-03: #0891B2 !important;
+  --qs-data-cat-04: #8B5CF6 !important;
+  --qs-data-cat-05: #15803D !important;
+  --qs-data-cat-06: #0C4A6E !important;
+  --qs-data-cat-07: #D946EF !important;
+  --qs-data-cat-08: #65A30D !important;
+  --qs-data-cat-09: #1D4ED8 !important;
+  --qs-data-cat-10: #831843 !important;
+  --qs-data-cat-11: #C2410C !important;
+  --qs-data-cat-12: #115E59 !important;
+  --qs-data-cat-other: #737373 !important;
+  --qs-content: #fff !important;
+  --qs-main: #f9f9fb !important;
+  --qs-primary-foreground: #131920 !important;
+  --qs-secondary-foreground: #656871 !important;
+  --qs-tertiary-foreground: #656871 !important;
+  --qs-placeholder-foreground: #656871 !important;
+  --qs-divider: #dedee3 !important;
+  --qs-default-border: #8c8c94 !important;
+  --qs-neutral-soft: #b4b4bb !important;
+  --qs-neutral-gray-50: #f9fafb !important;
+  --qs-tertiary-background: #f9fafb !important;
+  --qs-action-hover: #f3f3f7 !important;
+  --qs-primary-default: #4200db !important;
+  --qs-primary-dark: #35009e !important;
+  --qs-primary-medium: #8575ff !important;
+  --qs-primary-light: #e8e6ff !important;
+  --qs-primary-inverse: #fff !important;
+  --qs-success-default: #00802f !important;
+  --qs-success-dark: #00471e !important;
+  --qs-success-light: #d9ffd6 !important;
+  --qs-error-default: #db0000 !important;
+  --qs-error-dark: #700000 !important;
+  --qs-warning-default: #f2b100 !important;
+  --qs-warning-dark: #573a00 !important;
+  --qs-warning-light: #fffbbd !important;
+  --qs-info-default: #006ce0 !important;
+  --qs-info-dark: #002a66 !important;
+  --qs-font-sans: "Amazon Ember", "Helvetica Neue", "Segoe UI", Helvetica, Arial, sans-serif !important;
+  --safe-top: 0px !important;
+  --safe-bottom: 0px !important;
+  --safe-left: 0px !important;
+  --safe-right: 0px !important;
+  --qs-action-active: #e8e6ff !important;
+  --qs-action-active-hover: #b2a8ff !important;
+  --qs-action-disabled: #f3f3f7 !important;
+  --qs-active-border: #4200db !important;
+  --qs-application-navbar: #4200db !important;
+  --qs-application-navbar-dark: #35009e !important;
+  --qs-application-navbar-foreground: #fff !important;
+  --qs-application-navbar-light: #e8e6ff !important;
+  --qs-automation-dark: #660052 !important;
+  --qs-automation-default: #d600ba !important;
+  --qs-automation-light: #ffe0fb !important;
+  --qs-automation-medium: #b3008f !important;
+  --qs-automation-soft: #ff94f1 !important;
+  --qs-avatar-blue-bg: #d1f1ff !important;
+  --qs-avatar-blue-fg: #002a66 !important;
+  --qs-avatar-fuchsia-bg: #fce6ff !important;
+  --qs-avatar-fuchsia-fg: #590066 !important;
+  --qs-avatar-green-bg: #d9ffd6 !important;
+  --qs-avatar-green-fg: #00471e !important;
+  --qs-avatar-neutral-bg: #dedee3 !important;
+  --qs-avatar-neutral-fg: #131920 !important;
+  --qs-avatar-orange-bg: #ffe0d6 !important;
+  --qs-avatar-orange-fg: #661800 !important;
+  --qs-avatar-pink-bg: #ffe0fb !important;
+  --qs-avatar-pink-fg: #660052 !important;
+  --qs-avatar-primary-bg: #e8e6ff !important;
+  --qs-avatar-primary-fg: #35009e !important;
+  --qs-avatar-red-bg: #ffe0e0 !important;
+  --qs-avatar-red-fg: #700000 !important;
+  --qs-avatar-violet-bg: #f2e5ff !important;
+  --qs-avatar-violet-fg: #45008a !important;
+  --qs-avatar-yellow-bg: #fffbbd !important;
+  --qs-avatar-yellow-fg: #573a00 !important;
+  --qs-blue-100: #e2ebff !important;
+  --qs-blue-1000: #060d27 !important;
+  --qs-blue-200: #c2d5ff !important;
+  --qs-blue-300: #9fbdff !important;
+  --qs-blue-400: #7ea0fc !important;
+  --qs-blue-50: #fafbff !important;
+  --qs-blue-500: #517df6 !important;
+  --qs-blue-600: #2d5fe8 !important;
+  --qs-blue-700: #1d3cb9 !important;
+  --qs-blue-800: #162c85 !important;
+  --qs-blue-900: #102165 !important;
+  --qs-blue-950: #0b1746 !important;
+  --qs-brand: #fff !important;
+  --qs-brand-foreground: #131920 !important;
+  --qs-brand-navbar: #131920 !important;
+  --qs-brand-navbar-dark: #000 !important;
+  --qs-brand-navbar-foreground: #fff !important;
+  --qs-brand-navbar-light: #dedee3 !important;
+  --qs-coachmark: #006ce0 !important;
+  --qs-connection-dark: #661800 !important;
+  --qs-connection-default: #db3300 !important;
+  --qs-connection-light: #ffe0d6 !important;
+  --qs-connection-soft: #ff997a !important;
+  --qs-content-inverse: #333843 !important;
+  --qs-content-inverse-active: #131920 !important;
+  --qs-contrast-foreground: #131920 !important;
+  --qs-control-selected-bg: #4200db !important;
+  --qs-control-selected-hover-bg: #35009e !important;
+  --qs-darkpurple1-100: #eee1ef !important;
+  --qs-darkpurple1-1000: #130b14 !important;
+  --qs-darkpurple1-200: #dcc0dd !important;
+  --qs-darkpurple1-300: #c99ecc !important;
+  --qs-darkpurple1-400: #b57ab8 !important;
+  --qs-darkpurple1-50: #f8f2f8 !important;
+  --qs-darkpurple1-500: #97529b !important;
+  --qs-darkpurple1-600: #754078 !important;
+  --qs-darkpurple1-700: #542e57 !important;
+  --qs-darkpurple1-800: #472749 !important;
+  --qs-darkpurple1-900: #341c35 !important;
+  --qs-darkpurple1-950: #241325 !important;
+  --qs-darkpurple2-100: #f1e3fc !important;
+  --qs-darkpurple2-1000: #1b042f !important;
+  --qs-darkpurple2-200: #e7d0fb !important;
+  --qs-darkpurple2-300: #d6b0f8 !important;
+  --qs-darkpurple2-400: #be81f3 !important;
+  --qs-darkpurple2-50: #f8f1fe !important;
+  --qs-darkpurple2-500: #a652ef !important;
+  --qs-darkpurple2-600: #8e24eb !important;
+  --qs-darkpurple2-700: #7413c9 !important;
+  --qs-darkpurple2-800: #580e98 !important;
+  --qs-darkpurple2-900: #36095d !important;
+  --qs-darkpurple2-950: #260642 !important;
+  --qs-data-categorical-01: #4338ca !important;
+  --qs-data-categorical-02: #d97706 !important;
+  --qs-data-categorical-03: #0891b2 !important;
+  --qs-data-categorical-04: #8b5cf6 !important;
+  --qs-data-categorical-05: #15803d !important;
+  --qs-data-categorical-06: #0c4a6e !important;
+  --qs-data-categorical-07: #d946ef !important;
+  --qs-data-categorical-08: #65a30d !important;
+  --qs-data-categorical-09: #1d4ed8 !important;
+  --qs-data-categorical-10: #831843 !important;
+  --qs-data-categorical-11: #c2410c !important;
+  --qs-data-categorical-12: #115e59 !important;
+  --qs-data-categorical-other: #737373 !important;
+  --qs-data-divergent-negative: #ea580c !important;
+  --qs-data-divergent-positive: #4f46e5 !important;
+  --qs-data-divergent-red-green-negative: #dc2626 !important;
+  --qs-data-divergent-red-green-positive: #16a34a !important;
+  --qs-data-missing: #d4d4d4 !important;
+  --qs-data-sentiment-neutral: #737373 !important;
+  --qs-data-sentiment-warning: #9e6900 !important;
+  --qs-data-sequential-duochromatic-high: #1e1b4b !important;
+  --qs-data-sequential-duochromatic-low: #8b5cf6 !important;
+  --qs-data-sequential-monochromatic-high: #4f46e5 !important;
+  --qs-default-badge: #b4b4bb !important;
+  --qs-default-badge-dot: #656871 !important;
+  --qs-dimension: #4200db !important;
+  --qs-dimension-experimental: #4200db !important;
+  --qs-dimension-experimental-foreground: #4200db !important;
+  --qs-dimension-foreground: #fff !important;
+  --qs-disabled: #8c8c94 !important;
+  --qs-disabled-border: #dedee3 !important;
+  --qs-disabled-foreground: #b4b4bb !important;
+  --qs-divider-light: #f3f3f7 !important;
+  --qs-error-active-border: #db0000 !important;
+  --qs-error-border: #ffe0e0 !important;
+  --qs-error-foreground: #db0000 !important;
+  --qs-error-inverse: #fff !important;
+  --qs-error-light: #ffe0e0 !important;
+  --qs-error-medium: #900 !important;
+  --qs-error-soft: #ff9e9e !important;
+  --qs-focus-offset: 1px !important;
+  --qs-font-base-letter-spacing: .15px !important;
+  --qs-font-display: "Amazon Ember", "Helvetica Neue", "Segoe UI", Helvetica, Arial, sans-serif !important;
+  --qs-font-family: "Amazon Ember", "Helvetica Neue", "Segoe UI", Helvetica, Arial, sans-serif !important;
+  --qs-gradient-automation-light-stop: #ffe0fb !important;
+  --qs-gradient-automation-medium-stop: #b3008f !important;
+  --qs-gradient-automation-stop: #d600ba !important;
+  --qs-gradient-connection-light-stop: #ffe0d6 !important;
+  --qs-gradient-connection-stop: #db3300 !important;
+  --qs-gradient-insight-light-stop: #fce6ff !important;
+  --qs-gradient-insight-stop: #a000b8 !important;
+  --qs-gradient-visualization-light-stop: #f2e5ff !important;
+  --qs-gradient-visualization-stop: #7300e5 !important;
+  --qs-green-100: #ccffd8 !important;
+  --qs-green-1000: #001409 !important;
+  --qs-green-200: #a9efba !important;
+  --qs-green-300: #84d39a !important;
+  --qs-green-400: #71c68c !important;
+  --qs-green-50: #f0fff3 !important;
+  --qs-green-500: #5bbe7a !important;
+  --qs-green-600: #3c955a !important;
+  --qs-green-700: #227340 !important;
+  --qs-green-800: #00441f !important;
+  --qs-green-900: #003317 !important;
+  --qs-green-950: #002410 !important;
+  --qs-grid-gap: 16px !important;
+  --qs-grid-gap-xl: 24px !important;
+  --qs-hero-banner-button-hover: color-mix(in srgb, #fff, transparent 60%) !important;
+  --qs-hover-border: #333843 !important;
+  --qs-info-inverse: #fff !important;
+  --qs-info-light: #d1f1ff !important;
+  --qs-info-medium: #003b8f !important;
+  --qs-info-soft: #75cfff !important;
+  --qs-insight-dark: #590066 !important;
+  --qs-insight-default: #a000b8 !important;
+  --qs-insight-light: #fce6ff !important;
+  --qs-insight-soft: #f299ff !important;
+  --qs-main-foreground: #131920 !important;
+  --qs-main-secondary-foreground: #656871 !important;
+  --qs-measure: #00802f !important;
+  --qs-measure-experimental: #f2b100 !important;
+  --qs-measure-experimental-foreground: #f2b100 !important;
+  --qs-measure-foreground: #fff !important;
+  --qs-neutral-0: #fff !important;
+  --qs-neutral-100: #f5f3ef !important;
+  --qs-neutral-1000: #0b0a0a !important;
+  --qs-neutral-200: #ece9e4 !important;
+  --qs-neutral-300: #e2dfda !important;
+  --qs-neutral-400: #cdc9c1 !important;
+  --qs-neutral-50: #faf9f7 !important;
+  --qs-neutral-500: #adaaa3 !important;
+  --qs-neutral-600: #94918b !important;
+  --qs-neutral-700: #7d7a73 !important;
+  --qs-neutral-800: #5e5b56 !important;
+  --qs-neutral-900: #302f2c !important;
+  --qs-neutral-950: #151310 !important;
+  --qs-neutral-black: #000 !important;
+  --qs-neutral-dark: #333843 !important;
+  --qs-neutral-deep: #656871 !important;
+  --qs-neutral-default: #dedee3 !important;
+  --qs-neutral-light: #f3f3f7 !important;
+  --qs-neutral-lightest: #f9f9fb !important;
+  --qs-neutral-medium: #8c8c94 !important;
+  --qs-neutral-strong: #131920 !important;
+  --qs-neutral-white: #fff !important;
+  --qs-overlay: color-mix(in srgb, #131920, transparent 50%) !important;
+  --qs-popover-border: transparent !important;
+  --qs-primary-inverse-foreground: #fff !important;
+  --qs-primary-soft: #b2a8ff !important;
+  --qs-progress-active: #4200db !important;
+  --qs-red-100: #ffe4e1 !important;
+  --qs-red-1000: #240004 !important;
+  --qs-red-200: #ffc7c2 !important;
+  --qs-red-300: #ffa099 !important;
+  --qs-red-400: #eb6560 !important;
+  --qs-red-50: #fff6f5 !important;
+  --qs-red-500: #c33c38 !important;
+  --qs-red-600: #aa2b2b !important;
+  --qs-red-700: #8a0f0f !important;
+  --qs-red-800: #6e000d !important;
+  --qs-red-900: #57000a !important;
+  --qs-red-950: #3d0007 !important;
+  --qs-secondary: #dedee3 !important;
+  --qs-secondary-dark: #b4b4bb !important;
+  --qs-secondary-light: #f3f3f7 !important;
+  --qs-shadow: #00000029 !important;
+  --qs-shadow-lg: 0 4px 16px 4px #00000029, 0 2px 6px 1px #00000029 !important;
+  --qs-shadow-md: 0 0 2px 0 #00000029, 0 2px 8px 1px #00000029 !important;
+  --qs-shadow-pin-left: inset -4px 0 4px -4px #00000029 !important;
+  --qs-shadow-pin-right: inset 4px 0 4px -4px #00000029 !important;
+  --qs-shadow-sm: 0 0 2px 0 #00000029, 0 0 4px 0 #00000029 !important;
+  --qs-shadow-xl: 0 4px 8px 2px #00000029, 0 6px 20px 4px #00000029 !important;
+  --qs-spice: #ff9800 !important;
+  --qs-success-inverse: #fff !important;
+  --qs-success-medium: #005c26 !important;
+  --qs-success-soft: #aeffa8 !important;
+  --qs-tag-default: #dedee3 !important;
+  --qs-tag-soft-border: #b4b4bb !important;
+  --qs-toggle-tile-lg: calc(.25rem * 15) !important;
+  --qs-toggle-tile-md: calc(.25rem * 12) !important;
+  --qs-toggle-tile-sm: calc(.25rem * 8) !important;
+  --qs-transparent: transparent !important;
+  --qs-visualization-dark: #45008a !important;
+  --qs-visualization-default: #7300e5 !important;
+  --qs-visualization-light: #f2e5ff !important;
+  --qs-visualization-soft: #d4a8ff !important;
+  --qs-warning-experimental: #f2b100 !important;
+  --qs-warning-experimental-light: #fffbbd !important;
+  --qs-warning-experimental-light-foreground: #fffbbd !important;
+  --qs-warning-inverse: #573a00 !important;
+  --qs-warning-medium: #db9200 !important;
+  --qs-warning-soft: #ffed4d !important;
+  --qs-width-modal-lg: 1136px !important;
+  --qs-width-modal-md: 600px !important;
+  --qs-width-modal-sm: 384px !important;
+  --qs-yellow-100: #fff5cf !important;
+  --qs-yellow-1000: #1f1100 !important;
+  --qs-yellow-200: #ffe79e !important;
+  --qs-yellow-300: #fbd86f !important;
+  --qs-yellow-400: #facb3d !important;
+  --qs-yellow-50: #fffcf0 !important;
+  --qs-yellow-500: #e2ac36 !important;
+  --qs-yellow-600: #ca8d2b !important;
+  --qs-yellow-700: #9d672f !important;
+  --qs-yellow-800: #7a4c19 !important;
+  --qs-yellow-900: #522e00 !important;
+  --qs-yellow-950: #381f00 !important;
+  --qs-duration-reorder: .125s !important;
+  --qs-ease-reorder: ease-in-out !important;
+  --z-subtask-modal: 10000 !important;
+  --z-above-subtask-modal: 10001 !important;
+  --react-pdf-text-layer: 1 !important;
+  --highlight-bg-color: rgba(180, 0, 170, 1) !important;
+  --highlight-selected-bg-color: rgba(0, 100, 0, 1) !important;
+  --react-pdf-annotation-layer: 1 !important;
+  --annotation-unfocused-field-background: url("data:image/svg+xml;charset=UTF-8,<svg width='1px' height='1px' xmlns='http://www.w3.org/2000/svg'><rect width='100%' height='100%' style='fill:rgba(0, 54, 255, 0.13);'/></svg>") !important;
+  --input-focus-border-color: Highlight !important;
+  --input-focus-outline: 1px solid Canvas !important;
+  --input-unfocused-border-color: transparent !important;
+  --input-disabled-border-color: transparent !important;
+  --input-hover-border-color: black !important;
+  --link-outline: none !important;
+}</style>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>32和弦 MD 播放器</title>
+<style nonce="q9jtXZtU9tvCXSvXEsja9Q==">
+:root{--bg:var(--color-bg,#fff);--bg2:var(--color-bg-secondary,#f5f6f8);--tx:var(--color-text,#1f2328);--tx2:var(--color-text-secondary,#59636e);--bd:var(--color-border,#d8dee4);--pri:var(--color-primary,#2563eb);--onpri:var(--color-text-on-primary,#fff);--err:var(--color-error-text,#b42318)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:var(--font-sans,system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif)}
+.wrap{max-width:900px;margin:0 auto;padding:16px}
+textarea{width:100%;height:60vh;min-height:280px;resize:vertical;padding:12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg2);color:var(--tx);font:13px/1.5 var(--font-mono,ui-monospace,Menlo,Consolas,monospace);tab-size:2}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}
+button{font:inherit;font-size:15px;border:1px solid var(--bd);background:var(--bg2);color:var(--tx);border-radius:999px;padding:8px 20px;cursor:pointer}
+button.pri{background:var(--pri);border-color:var(--pri);color:var(--onpri);font-weight:600}
+#st{color:var(--tx2);font-size:14px}
+#er{font-size:13px;line-height:1.55;margin-top:10px}
+#er .e{color:var(--err);margin-bottom:8px}
+#er .w{color:var(--color-warning-text,#8a5a00);margin-bottom:8px}
+#er .ok{color:var(--color-success-text,#1a7f37)}
+#er details{color:var(--tx2)}
+#er summary{cursor:pointer}
+input[type=file]{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <textarea id="md" spellcheck="false" placeholder="把 32和弦 MD 粘贴到这里">---
+format: 32chord-md/1.1
+title: 山丘
+artist: 李宗盛
+source: 悠音吉他课堂·弹唱教学（图片谱 3 页，1=C 4/4）
+key: C
+mode: major
+meter: 4/4
+tempo: 76
+base_octave: 4
+polyphony: 32
+---
+
+# 山丘 · 32和弦编曲谱
+
+&gt; 由三页图片弹唱谱（简谱 + 六线谱 + 和弦图）识别转写。旋律、和弦、1房/2房反复结构、两遍副歌的不同节奏与歌词均按原谱照录；**前奏和弦**（原谱只有单音旋律）与**扫弦网格的细节**为编曲补入，已在「备注」与「识别说明」中标出。
+
+## 记谱约定
+
+| 记号 | 含义 | 例 |
+|---|---|---|
+| `1`–`7` / `0` | 简谱音级 / 休止 | `5` `0_` |
+| `'` / `,` | 高八度 / 低八度（可叠加） | `3'` = 3̇，`6,` = 6̣ |
+| `_` / `__` | 八分 / 十六分 | `2_` `3__` |
+| `.` | 附点 | `1'_.` |
+| `-` | 增时线，延长一拍 | `1' - 0 0` |
+| `~` | 延音线（可跨小节） | `7__~ 7__` |
+| `{ … }` | 三连音：括号内时值 ×2/3 | `{5_ 5_ 5_}` = 一拍三个音 |
+| `旋律2` / `词2` 列 | 第 2 遍演奏时替换 `旋律` / 使用的歌词 | 副歌第二遍节奏不同 |
+| 和弦栏 | 空格分隔＝均分本小节；`Am7/G` 斜线和弦；`Bb` = ♭B | `Gsus4 G` |
+
+## 轨道
+
+| 轨道 | 音色 | 音量 | 声像 | 说明 |
+|---|---|---|---|---|
+| lead | lead | 0.9 | 0 | 主旋律 · 方波主音 |
+| bell | bell | 0.75 | 0.2 | 铃音 · 前奏旋律，副歌低八度加厚 |
+| guitar | pad | 0.65 | -0.25 | 和弦 · 按 TAB 的十六分扫弦/切音网格 |
+| arp | pluck | 0.45 | 0.35 | 琶音 · 间段分解和弦 |
+| bass | bass | 0.85 | 0 | 贝斯 · 根音/五音 + 经过音 |
+| drum | drum | 0.6 | 0 | 鼓组 |
+
+## 节奏型
+
+| 名称 | 网格 | 说明 |
+|---|---|---|
+| verse16 | D..u X.u. D..u Xudu | 主歌「收」：每拍 4 格；D/d 下扫（重/轻）、U/u 上扫、X 切音、. 空 |
+| chorus16 | D..u Dudu D.du Dudu | 副歌「放」：连续十六分扫弦 |
+
+## 段落
+
+### intro 前奏
+&gt; lead: bell | strum: hold | bass: root | drums: none
+
+| 小节 | 和弦 | 旋律 | 备注 |
+|---|---|---|---|
+| 1 | C | 1 - - - | 编曲补入和弦：原谱前奏为单音旋律 |
+| 2 | G | 5, - - - | 编曲补入和弦 |
+| 3 | Dm7 | 2 6 1'. 5,_ | 编曲补入和弦 |
+| 4 | G | 5, - - 0_ 3__ 4__~ | 编曲补入和弦 |
+| 5 | Fmaj7 | 4_ 5_~ 5 - - | 编曲补入和弦 |
+
+### verse 主歌
+&gt; lead: lead | strum: verse16 | bass: walk | drums: light
+
+| 小节 | 和弦 | 旋律 | 词1 | 备注 |
+|---|---|---|---|---|
+| 6 | C | 1 {0_ 2_ 3_} 5_ 3_ 2_ 3__ 1__ | 想说却还没说的 | 第 1 拍「1)」为前奏收尾；和弦编曲补入 |
+| 7 | Fmaj7 | 0 0 0 1_ 5,__ 3__~ | 还很多 | |
+| 8 | Cadd9 | 3_ 0_ 0 0 0 | | |
+| 9 | Am7 | 0 0__ 5__ 5__ 5__ 5_ 5__ 5__ 5__ 3__ 6_ | 攒着是因为想写成歌 | |
+| 10 | Fmaj7 | 0 0 0_ 6__ 6__ {6_ 5_ 5_} | 让人轻轻地 | |
+| 11 | Cadd9 | 5_ 3_ 0 0 {5_ 5_ 5_} | 唱着 淡淡的 | |
+| 12 | Gsus4 G | 5_ 2_ 0 0 0__ 2__ 3_ | 记着 就算 | |
+| 13 | Fmaj7 | 2_ 1_ 1__ 1_. 0 1_ 2__ 1__ | 终于忘了 也值了 | |
+| 14 | Cadd9 | 0 0 0 0 | | |
+| 15 | Am7 | 0 0_ 5__ 3__ 5__ 3__ 5__ 3__ {5_ 5_ 5_} | 说不定我一生涓滴意 | |
+| 16 | Fmaj7 | 5 0 0__ 1__ 1_ {1_ 2_ 3_} | 念 侥幸汇成河 | |
+| 17 | Cadd9 | 0 0 0 0 | | |
+| 18 | Am7 | 0 0_ 5__ 5__ 5_ 5_ {5_ 5_ 3_} | 然后我俩各自一 | |
+| 19 | Fmaj7 | 6 0 0_ 6__ 6__ {6_ 5_ 5_} | 端 望着大河弯 | |
+| 20 | Cadd9 | 3 0 0 {5_ 5_ 5_} | 弯 终于敢 | |
+| 21 | Gsus4 G | 5_ 2_ 0 0 2__ 3_ 2__~ | 放胆 嬉皮笑 | |
+| 22 | Fmaj7 | 2_ 1_ 1_ 1_ 0 {1_ 1_ 2_} | 脸面对 人生的 | |
+| 23 | Cadd9 | 1 0 0 0 | 难 | |
+
+### chorus 副歌
+&gt; lead: lead | double: bell@-12 | strum: chorus16 | bass: walk | drums: full
+
+| 小节 | 和弦 | 旋律 | 旋律2 | 词1 | 词2 | 备注 |
+|---|---|---|---|---|---|---|
+| 24 | E | 0_ 3__ 3__ 3_ 3__ 4__~ 4_ 3__ 3__~ 3_ 3__ 5__ | | 也许我们从未成熟还 | 遗憾我们从未成熟还 | 反复记号 ‖: |
+| 25 | Am7 Am7/G | 2_ 1__ 7,__~ 7,__ 1__ 5,_ 2_ 1__ 7,__~ 7,__ 1__ 5,__ 5,__ | | 没能晓得就快要老了尽管 | 没能晓得就已经老了尽力 | |
+| 26 | Fmaj7 | 6_ 5_ {5_ 5_ 5_} 0_ 5__ 5__ 6__ 5__ 5__ 6__ | 6__ 5__ 5_~ 5__ 5_ 5__ {6_ 6_ 5_} {5_ 6_ 5_}~ | 心里活着的还是那个年轻 | 却仍不明白身边的年轻 | 第二遍节奏不同 |
+| 27 | Cadd9 | 5 0 0 0 | | 人 | 人 | |
+| 28 | E | 0_ 3__ 3__ 3__ 3_ 3__ 4_ 3__ 3__~ 3__ 6,_ 1'__ | 0_. 3__ 3__ 3_ 4__~ 4__ 3__ 3__ 3__ 6,__ 3_ 6,__ | 因为不安而频频回首无 | 给自己随便找个理由向 | 6̣ 为原谱低音点 |
+| 29 | Am7 Am7/G | 2'_ 1'__ 7__~ 7__ 1'__ 2'_ 2'_ 1'__ 7__~ 7__ 1'__ 0_ | {2'_ 1'_ 1'_} 7_ 1'__ 2'__~ {2'_ 1'_ 1'_} 7__ 1'_. | 知地索求羞耻于求救 | 情爱的挑逗命运的左右 | |
+| 30 | Fmaj7 | 3'_ 2'__ 2'__~ 2'__ 1'_ 1'__~ 1'__ 1'__ 2'__ 6__~ 6 | 3'_ 2'__ 2'__~ 2'__ 1'_ 1'__~ 1'__ 2'_ 6__~ 6 | 不知疲惫地翻越 | 不自量力的还手 | |
+| 31 | Gsus4 G | 5__ 1'__ 1'_~ 1'__ 2'_ 2'__~ 2' {1'_ 2'_ 3'_} | | 每一个山丘 越过山 | 直至死方休 越过山 | |
+| 32 | Cadd9 | 3' 0 0 0 | | 丘 | 丘 | |
+| 33 | Fmaj7 | 2'__ 2'_ 2'__ 2'_ 1'__ 1'__~ 1'_ 0_ {1'_ 2'_ 3'_} | | 虽然已白了头 喋喋不 | 虽然已白了头 喋喋不 | |
+| 34 | Cadd9 | 3' 0 0 0_ 2__ 2__ | 3' - 0 0_ 2__ 2__ | 休 时不 | 休 时不 | 「时不」原谱无高音点 |
+| 35 | Gsus4 Am7 | 7_ 7__ 7__~ 7__ 1'_ 6__~ 6_ 0_ 0 | | 我予的哀愁 | 我予的哀愁 | |
+| 36 | Fmaj7 | 6_ 6__ 6__~ 6__ 6_ 6__~ 6__ 5__ 6__ 5__ 0_ 5__ 5__ | | 还未如愿见着不朽 就把 | 还未如愿见着不朽 就把 | |
+| 37 | Gsus4 G | 1'_ 5__ 1'__~ 1'__ 5__ 2'_ 0 {1'_ 2'_ 3'_} | | 自己先搞丢 越过山 | 自己先搞丢 越过山 | |
+| 38 | Cadd9 | 3' 0 0 0 | 3' - 0 0 | 丘 | 丘 | |
+| 39 | Fmaj7 | 2'__ 2'_ 2'__ 2'__ 2'__ 2'__ 1'__~ 1'_ 0_ {1'_ 2'_ 3'_} | | 才发现无人等候 喋喋不 | 才发现无人等候 喋喋不 | |
+| 40 | Cadd9 | 3' 0 0 0_ 2__ 2__ | | 休 再也 | 休 再也 | 「再也」原谱无高音点 |
+| 41 | Gsus4 Am7 | 7_ 7__ 7__~ 7__ 1'_ 6__~ 6_ 0_ 0_ 6__ 6__ | | 唤不回温柔 为何 | 唤不回温柔 为何 | |
+| 42 | Fmaj7 | 6_ 6_ 6_ 0_ {6_ 6_ 6_} 0_ 5_ | | 记不得 上一次 是 | 记不得 上一次 是 | |
+| 43 | Gsus4 G | 1'_ 5__ 1'__~ 1'__ 5__ 1'_ 0_. 1'__ {1'_ 1'_ 1'_} | | 谁给的拥抱 在什么时 | 谁给的拥抱 在什么时 | 第一遍进 1房，第二遍进 2房 |
+
+### stop1 第一房
+&gt; lead: lead | strum: hold | bass: root | drums: none
+
+| 小节 | 和弦 | 旋律 | 词1 | 备注 |
+|---|---|---|---|---|
+| 44 | Bb | 1' - 0 0 | 候 | 1房开始（原谱 ♭B） |
+| 45 | Bb | 0 {0_ 5_ 5_} 5__ 5__ 5_ 5_ 5,_ | 我没有可以隐 | 原谱此小节无和弦图，沿用 ♭B 长音 |
+
+### bridge 间段
+&gt; lead: lead | strum: verse16 | bass: walk | arp: on | drums: beat
+
+| 小节 | 和弦 | 旋律 | 词1 | 备注 |
+|---|---|---|---|---|
+| 46 | Fmaj7 | 1 0 0__ 5,__ 1__ 1__ 1__ 1__ 5,__ 3__~ | 藏 也无意让你感伤 | |
+| 47 | Cadd9 | 3_ 0_ 0 0 0 | | |
+| 48 | Am7 | 0 0__ 5__ 5__ 5__~ 5__ 5__ 5_ 5_ 5__ 3__ | 多少次我们无醉不 | |
+| 49 | Fmaj7 | 6 0 0_ 6__ 6__ 6__ 5__ 5_ | 欢 咒骂人生太 | |
+| 50 | Cadd9 | 3 0 0_ 5__ 5__ {5_ 5_ 5_} | 短 唏嘘相见恨 | |
+| 51 | Gsus4 G | 2 0 0_. 2__ 2__ 3__ 6,_ | 晚 让女人把 | |
+| 52 | Fmaj7 | 2_ 1__ 1__~ 1__ 6,_. 0 1__ 2_ 1__ | 妆哭花了 也不管 | |
+| 53 | Cadd9 | 0 0 0 0 | | 反复记号 :‖ 回到副歌 |
+
+### ending2 第二房·尾声
+&gt; lead: lead | double: bell@-12 | strum: chorus16 | bass: walk | drums: full
+
+| 小节 | 和弦 | 旋律 | 词1 | 备注 |
+|---|---|---|---|---|
+| 54 | C | 1' - 0 0_ 1'__ 6__ | 候 喋喋 | 2房开始 |
+| 55 | D7sus4 | 1'_ 1'_ 1'__ 6__ 1'__ 6__ 1'_ 3'_ 1' | 不休时不我予的哀愁 | |
+| 56 | Fmaj7 | 0__ 6__ 1'__ 1'__ 1'_ 6__ 1'__~ 1'__ 1'__ 1'__ 1'__ 6__ 1'_. | 向情爱的挑逗命运的左右 | 十六分位置为近似识读 |
+| 57 | Ab Bb | 0__ 1'__ 1'_ 1'_ 1'_ 1'_ 3'_ 1' | 不自量力地还手 | 借用和弦 ♭VI–♭VII |
+| 58 | Cadd9 | {1'_ 1'_ 5_} 1'__ 1'_.~ 1' - | 直至死方休 | |
+| 59 | C | 0 0 0 0_ 1'__ 1'__ | 为何 | |
+| 60 | Fmaj7 | 1'_ 1'__ 1'__ 1'__ 1'__ 1'__ 1'__ {1'_ 1'_ 1'_} 6__ 1'_. | 记不得上一次是谁给的拥抱 | |
+| 61 | A Bb | 0 0 0_ 3_ 2__ 2__ 2__ 1__~ | 在什么时候 | A 为 5 品横按 |
+
+### outro 尾奏
+&gt; lead: lead | strum: hold | bass: root | drums: crash
+
+| 小节 | 和弦 | 旋律 | 词1 | 备注 |
+|---|---|---|---|---|
+| 62 | Cadd9 | 1 - 0 0 | | 「候」延音 |
+| 63 | C | 0 0 0 0 | | 终止线 ‖ |
+
+## 曲式
+
+```form
+intro, verse, chorus[1], stop1, bridge, chorus[2], ending2, outro
+```
+
+## 识别说明
+
+- 调号 1=C、拍号 4/4 取自谱头；原谱未标速度，取 ♩=76。
+- 反复结构：副歌 `‖:` 起于第 24 小节；第一遍唱完第 43 小节进入「1.」房（第 44–53 小节，含间段「我没有可以隐藏…」），`:‖` 回到副歌；第二遍唱完第 43 小节跳进「2.」房（第 54 小节起）直到结束。
+- 副歌第 26、28、29、30、34、38 小节第二遍的节奏与第一遍不同，原谱分两行记写，已分别录入 `旋律` 与 `旋律2`。
+- 八度点按原谱照录：第 25 小节 `7̣ 5̣` 为低音；第 28 小节「首」「理」「向」为 `6̣`（低音点，已放大核实）；第 34、40 小节「时不 / 再也」的 `2 2` 原谱**没有**高音点，按中音 2 录入。如果听起来跳进太大，可改为 `2'`。
+- 第 56、60 小节（尾声）音符密集，个别十六分音符的位置为近似识读，但音高顺序与字数都和原谱一致。
+- 前奏原谱只有单音旋律，和弦 C–G–Dm7–G–Fmaj7 为编曲补入；第 45 小节原谱没有和弦图，沿用 ♭B 长音。
+- 扫弦网格按 TAB 箭头概括：主歌是「低音 + 切音 + 少量上扫」，副歌是连续的十六分扫弦。
+</textarea>
+  <div class="bar">
+    <button id="play" class="pri">▶ 播放</button>
+    <button id="stop">⏹ 停止</button>
+    <button id="open">打开 .md 文件</button>
+    <button id="check">检查</button>
+    <button id="copy">复制检查结果</button>
+    <input type="file" id="file" accept=".md,.txt,text/markdown,text/plain">
+    <span id="st">粘贴 MD 后点「播放」</span>
+  </div>
+  <div id="er"></div>
+</div>
+<script>/*!
+ * chord32.js — 32和弦 MD 乐谱编译器 + Web Audio 播放引擎（单文件，无依赖）
+ * 格式版本：32chord-md/1.1（向下兼容 1.0）
+ *
+ * 浏览器：<script src="chord32.js"><\/script> → window.Chord32
+ * Node  ：const Chord32 = require('./chord32.js')
+ *
+ *   const { song, report } = Chord32.compile(mdText);   // MD → 歌曲对象（纯数据，可 JSON 序列化）
+ *   const bytes = Chord32.toMidi(song);                 // Uint8Array，标准 MIDI 文件
+ *   const eng = new Chord32.Engine(song);               // 仅浏览器：合成并播放（最多 32 声部）
+ *   eng.on('bar', i => …); eng.play();
+ *   Chord32.autoplay(eng);                              // 能放就放；被浏览器拦截时等第一次点击/按键再放
+ *
+ * 事件格式：[起始拍, 时值拍, 轨道id, MIDI音高, 力度0-1]
+ */
+(function (root, factory) {
+  const lib = factory();
+  if (typeof module === 'object' && module.exports) module.exports = lib;
+  root.Chord32 = lib;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+  const VERSION = '32chord-md/1.1';
+
+  // ---------------------------------------------------------------- 常量
+  const KEY_PC = { C: 0, 'B#': 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, Fb: 4, F: 5, 'E#': 5,
+    'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11, Cb: 11 };
+  const SCALES = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10] };
+  const QUAL = { '': [0, 4, 7], m: [0, 3, 7], '7': [0, 4, 7, 10], maj7: [0, 4, 7, 11], m7: [0, 3, 7, 10],
+    m7b5: [0, 3, 6, 10], dim: [0, 3, 6], dim7: [0, 3, 6, 9], aug: [0, 4, 8], sus2: [0, 2, 7],
+    sus4: [0, 5, 7], '7sus4': [0, 5, 7, 10], add9: [0, 4, 7, 14], '6': [0, 4, 7, 9],
+    m6: [0, 3, 7, 9], '9': [0, 4, 7, 10, 14] };
+  const CHORD_RE = /^([A-G][#b]?)(maj7|m7b5|7sus4|m7|m6|dim7|dim|aug|sus4|sus2|add9|m|7|6|9)?(?:\/([A-G][#b]?))?(?::(\d+(?:\.\d+)?))?$/;
+  // {? 升降 音级 八度 下划线 附点 ~? }? ~?
+  const NOTE_RE = /^(\{?)([#b]?)([0-7])([',]*)(_{0,2})(\.?)(~?)(\}?)(~?)$/;
+  const STRUMS = {
+    folk: [[0, 'D', 1.0], [1, 'D', 0.8], [1.5, 'U', 0.6], [2.5, 'U', 0.65], [3, 'D', 0.8], [3.5, 'U', 0.6]],
+    down4: [[0, 'D', 1.0], [1, 'D', 0.8], [2, 'D', 0.9], [3, 'D', 0.8]],
+    hold: [[0, 'D', 1.0]]
+  };
+  const GRID_ACC = { D: 1.0, d: 0.75, U: 0.7, u: 0.55, X: 0.6, x: 0.45 };
+  const REL = { lead: 0.15, bell: 1.0, pad: 0.25, pluck: 0.35, bass: 0.12, drum: 0.4 };
+  const NC_RE = /^(?:N\.?C\.?|无|[—–\-－]+)$/i;   // 无和弦（N.C.）
+  const DEFAULT_TRACKS = [
+    { id: 'lead', preset: 'lead', vol: 0.9, pan: 0 }, { id: 'bell', preset: 'bell', vol: 0.75, pan: 0.2 },
+    { id: 'guitar', preset: 'pad', vol: 0.7, pan: -0.25 }, { id: 'arp', preset: 'pluck', vol: 0.5, pan: 0.35 },
+    { id: 'bass', preset: 'bass', vol: 0.85, pan: 0 }, { id: 'drum', preset: 'drum', vol: 0.65, pan: 0 }];
+
+  const mod = (a, n) => ((a % n) + n) % n;
+  const r4 = (x) => Math.round(x * 1e4) / 1e4;
+  const r3 = (x) => Math.round(x * 1e3) / 1e3;
+  const cnt = (s, ch) => s.split(ch).length - 1;
+  const num = (v, d) => { const x = parseFloat(v); return isNaN(x) ? d : x; };
+
+  // ---------------------------------------------------------------- MD 解析
+  function cells(line) {
+    return line.trim().replace(/^\|+/, '').replace(/\|+$/, '').split('|').map((c) => c.trim());
+  }
+
+  function parseMd(text) {
+    const lines = text.replace(/\r\n?/g, '\n').split('\n');
+    const meta = {}; let i = 0;
+    if (lines.length && lines[0].trim() === '---') {
+      i = 1;
+      while (i < lines.length && lines[i].trim() !== '---') {
+        const ln = lines[i];
+        if (ln.indexOf(':') >= 0 && !ln.trim().startsWith('#')) {
+          const k = ln.slice(0, ln.indexOf(':')).trim();
+          meta[k] = ln.slice(ln.indexOf(':') + 1).split(/\s+#\s/)[0].trim();
+        }
+        i++;
+      }
+      i++;
+    }
+    const tracks = [], strums = [], sections = {}, order = [], form = [];
+    let h2 = null, cur = null, header = null, inCode = null;
+    for (; i < lines.length; i++) {
+      const s = lines[i].trim();
+      if (s.startsWith('```')) { inCode = inCode === null ? (s.slice(3).trim() || 'code') : null; continue; }
+      if (inCode !== null) { if (inCode === 'form') form.push(s); continue; }
+      if (s.startsWith('## ')) { h2 = s.slice(3).trim(); cur = null; header = null; continue; }
+      if (s.startsWith('### ')) {
+        const m = /^(\S+)\s*(.*)$/.exec(s.slice(4).trim());
+        cur = { id: m[1], title: m[2] || m[1], opts: {}, rows: [] };
+        sections[cur.id] = cur; order.push(cur.id); header = null; continue;
+      }
+      if (s.startsWith('>') && cur) {
+        s.slice(1).split('|').forEach((kv) => {
+          const p = kv.indexOf(':');
+          if (p >= 0) cur.opts[kv.slice(0, p).trim()] = kv.slice(p + 1).trim();
+        });
+        continue;
+      }
+      if (s.startsWith('|')) {
+        const cs = cells(s);
+        if (cs.every((c) => !c || /^:?-{2,}:?$/.test(c))) continue;
+        if (!header) { header = cs; continue; }
+        const row = {};
+        header.forEach((h, k) => { row[h] = k < cs.length ? cs[k] : ''; });
+        if (cur) cur.rows.push(row);
+        else if (h2 && (h2.indexOf('轨道') >= 0 || /track/i.test(h2))) tracks.push(row);
+        else if (h2 && (h2.indexOf('节奏型') >= 0 || /strum|pattern/i.test(h2))) strums.push(row);
+      }
+    }
+    return { meta, tracks, strums, sections, order, form: form.join(' ') };
+  }
+
+  function parseForm(txt) {
+    const items = [];
+    txt.split(/[,，→\s]+/).forEach((tok) => {
+      if (!tok) return;
+      const m = /^([A-Za-z_][A-Za-z0-9_]*)(?:\[(\d+)\])?(?:[*×](\d+))?$/.exec(tok);
+      if (!m) throw new Error('曲式无法解析: ' + tok);
+      items.push({ id: m[1], pass: +(m[2] || 1), rep: +(m[3] || 1), explicit: m[2] !== undefined });
+    });
+    return items;
+  }
+
+  function parseChords(txt, beats) {
+    const parsed = []; let fixed = 0, free = 0;
+    txt.split(/\s+/).filter(Boolean).forEach((t) => {
+      const m = CHORD_RE.exec(t);
+      if (!m) throw new Error("无法识别的和弦 '" + t + "'");
+      const b = m[4] !== undefined ? parseFloat(m[4]) : null;
+      parsed.push({ name: t.split(':')[0], root: m[1], q: m[2] || '', bass: m[3], b });
+      if (b !== null) fixed += b; else free++;
+    });
+    const each = free ? (beats - fixed) / free : 0;
+    const out = []; let pos = 0;
+    parsed.forEach((p) => {
+      const d = p.b !== null ? p.b : each;
+      out.push({ name: p.name, root: KEY_PC[p.root], ivs: QUAL[p.q], bass: p.bass ? KEY_PC[p.bass] : KEY_PC[p.root], start: pos, end: pos + d });
+      pos += d;
+    });
+    if (Math.abs(pos - beats) > 1e-6) throw new Error('和弦拍数合计 ' + fmtNum(pos) + '，应为 ' + fmtNum(beats));
+    return out;
+  }
+  const fmtNum = (x) => String(+x.toFixed(4));
+
+  function voicing(ch) {
+    const base = 52 + mod(ch.root - 52, 12);
+    const notes = ch.ivs.map((i) => base + i);
+    if (ch.ivs.length === 3) notes.push(base + 12);
+    return Array.from(new Set(notes.map((n) => (n > 76 ? n - 12 : n)))).sort((a, b) => a - b);
+  }
+  const bassNote = (pc) => 40 + mod(pc - 40, 12);
+
+  function gridHits(grid, bpb) {
+    const g = grid.replace(/\s+/g, '');
+    const step = bpb / g.length, hits = [];
+    for (let k = 0; k < g.length; k++) {
+      const c = g[k];
+      if (!(c in GRID_ACC)) continue;
+      hits.push([k * step, c.toUpperCase() === 'X' ? 'X' : c.toUpperCase(), GRID_ACC[c]]);
+    }
+    return hits;
+  }
+  const cmpHit = (a, b) => (a[0] - b[0]) || (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0) || (a[2] - b[2]);
+
+  // ---------------------------------------------------------------- 编译
+  function compile(text) {
+    const P = parseMd(text);
+    const meta = P.meta, errors = [], warns = [];
+    const key = meta.key || 'C';
+    const scale = SCALES[meta.mode] || SCALES.major;
+    const tonicPc = KEY_PC[key];
+    if (tonicPc === undefined) errors.push("未知调号 key: '" + key + "'");
+    const tonic = 12 * (parseInt(meta.base_octave || '4', 10) + 1) + (tonicPc || 0);
+    const scalePcs = new Set(scale.map((s) => mod((tonicPc || 0) + s, 12)));
+    const [mn, md] = (meta.meter || '4/4').split('/').map((x) => parseInt(x, 10));
+    const bpb = mn * 4 / md;
+    const tempo = num(meta.tempo, 100);
+
+    let tracks = P.tracks.map((r) => {
+      const id = r['轨道'] || r.track;
+      return id ? { id, preset: r['音色'] || r.preset || 'lead', vol: num(r['音量'] || r.vol, 0.8),
+        pan: num(r['声像'] || r.pan, 0), desc: r['说明'] || '' } : null;
+    }).filter(Boolean);
+    if (!tracks.length) tracks = DEFAULT_TRACKS.map((t) => Object.assign({}, t));
+    tracks.forEach((t) => {
+      if (!(t.preset in REL)) {
+        errors.push("[轨道 " + t.id + "] 音色 '" + t.preset + "' 不存在，只能是 " + Object.keys(REL).join(' / ') + "（已临时按 lead 播放）");
+        t.preset = 'lead';
+      }
+    });
+    const presetOf = {}; tracks.forEach((t) => { presetOf[t.id] = t.preset; });
+
+    const grids = {};
+    P.strums.forEach((r) => {
+      const n = r['名称'] || r.name, g = r['网格'] || r.grid;
+      if (n && g) grids[n] = g;
+    });
+
+    // 展开曲式
+    let formItems = [];
+    try { formItems = parseForm(P.form); } catch (e) { errors.push(e.message); }
+    if (!P.form.trim()) errors.push('缺少 ```form 曲式代码块');
+    const seq = [], markers = [];
+    formItems.forEach((it) => {
+      const sec = P.sections[it.id];
+      if (!sec) { errors.push('曲式引用了不存在的段落: ' + it.id); return; }
+      for (let r = 0; r < it.rep; r++) {
+        const lab = sec.title + (it.explicit ? ' ' + it.pass : '') + (it.rep > 1 ? ' ×' + (r + 1) : '');
+        markers.push({ beat: seq.length * bpb, sec: sec.id, label: lab });
+        sec.rows.forEach((row, k) => seq.push({ sec, pass: it.pass, row, first: k === 0, last: k === sec.rows.length - 1 }));
+      }
+    });
+    const where = (sec, row) => '[' + sec.id + ' 第' + (row['小节'] || '?') + '小节]';
+    const melOf = (row, p) => ((row['旋律' + p] || '').trim() ? row['旋律' + p] : (row['旋律'] || ''));
+    const hasLyrCol = (sec, p) => sec.rows.some((r) => ('词' + p) in r);
+    const lyrOf = (row, p, sec) => ((sec && p > 1 && !hasLyrCol(sec, p)) ? row['词1'] : row['词' + p]) || '';   // 没有 词n 列时沿用 词1
+
+    // 和弦
+    const barChords = []; let prev = null;
+    seq.forEach(({ sec, row }) => {
+      const txt = (row['和弦'] || '').trim(); let ch;
+      if (NC_RE.test(txt)) {
+        ch = []; prev = null;                     // N.C.：本小节没有和声
+      } else if (txt === '' || txt === '%') {
+        ch = prev ? [Object.assign({}, prev[prev.length - 1], { start: 0, end: bpb })] : [];
+      } else {
+        try { ch = parseChords(txt, bpb); } catch (e) { errors.push(where(sec, row) + ' ' + e.message); ch = prev || []; }
+      }
+      barChords.push(ch);
+      if (ch.length) prev = ch;
+    });
+
+    // 旋律
+    const pitchOf = (acc, deg, octs) => tonic + scale[+deg - 1] + 12 * (cnt(octs, "'") - cnt(octs, ',')) + (acc === '#' ? 1 : acc === 'b' ? -1 : 0);
+    const mel = [];
+    seq.forEach(({ sec, pass, row }, i) => {
+      const items = []; let trip = false;
+      melOf(row, pass).split(/\s+/).filter(Boolean).forEach((tok) => {
+        if (tok === '-') {
+          if (!items.length) { errors.push(where(sec, row) + " 增时线 '-' 不能在小节开头"); return; }
+          items[items.length - 1].dur += 1; return;
+        }
+        const m = NOTE_RE.exec(tok);
+        if (!m) { errors.push(where(sec, row) + " 无法识别的音符记号 '" + tok + "'"); return; }
+        if (m[1]) { if (trip) errors.push(where(sec, row) + ' 三连音括号嵌套'); trip = true; }
+        let dur = [1, 0.5, 0.25][m[5].length] * (m[6] ? 1.5 : 1);
+        if (trip) dur *= 2 / 3;
+        if (m[8]) { if (!trip) errors.push(where(sec, row) + " 多余的 '}'"); trip = false; }
+        items.push({ pitch: m[3] === '0' ? null : pitchOf(m[2], m[3], m[4]), dur, tie: !!(m[7] || m[9]) });
+      });
+      if (trip) errors.push(where(sec, row) + " 三连音缺少 '}'");
+      const total = items.reduce((a, x) => a + x.dur, 0);
+      if (Math.abs(total - bpb) > 1e-6) errors.push(where(sec, row) + ' 旋律时值合计 ' + fmtNum(total) + ' 拍，应为 ' + fmtNum(bpb) + ' 拍');
+      let pos = i * bpb;
+      items.forEach((x) => { mel.push(Object.assign({}, x, { beat: pos, sec })); pos += x.dur; });
+    });
+
+    const events = [];
+    for (let j = 0; j < mel.length;) {
+      const it = mel[j];
+      if (it.pitch === null) { j++; continue; }
+      let dur = it.dur, k = j;
+      while (mel[k].tie && k + 1 < mel.length && mel[k + 1].pitch === it.pitch) { k++; dur += mel[k].dur; }
+      if (mel[k].tie && (k + 1 >= mel.length || mel[k + 1].pitch !== it.pitch))
+        warns.push('[' + it.sec.id + '] 第 ' + fmtNum(it.beat / bpb + 1) + ' 小节的延音线后面不是同音，已忽略');
+      const opts = it.sec.opts;
+      const vel = Math.abs(it.beat % 1) < 1e-6 ? 0.95 : 0.82;
+      events.push([it.beat, dur * 0.93, opts.lead || 'lead', it.pitch, vel]);
+      const dbl = opts.double || 'none';
+      if (dbl && dbl !== 'none') {
+        const at = dbl.indexOf('@');
+        const dt = at >= 0 ? dbl.slice(0, at) : dbl, semi = at >= 0 ? parseInt(dbl.slice(at + 1) || '0', 10) : 0;
+        events.push([it.beat, dur * 0.93, dt, it.pitch + semi, vel * 0.55]);
+      }
+      j = k + 1;
+    }
+
+    // 字数检查：每个实际演奏的小节，发音的音符数（不含休止和被延音线连过来的音）不能少于歌词字数
+    const sylCount = (t) => {
+      t = String(t || '').replace(/[（(][^）)]*[）)]/g, '');     // 括号里的字不计（如儿化音「花(儿)」）
+      const cjk = (t.match(/[\u3400-\u9fff\uf900-\ufaff]/g) || []).length;
+      const lat = (t.replace(/[\u3400-\u9fff\uf900-\ufaff]/g, ' ').match(/[A-Za-z']+/g) || []).length;
+      return cjk + lat;
+    };
+    const attacks = new Array(seq.length).fill(0);
+    mel.forEach((it, q) => {
+      if (it.pitch === null) return;
+      const pv = q > 0 ? mel[q - 1] : null;
+      if (pv && pv.tie && pv.pitch === it.pitch) return;
+      attacks[Math.floor(it.beat / bpb + 1e-9)]++;
+    });
+    const sylSeen = new Set();
+    seq.forEach(({ sec, pass, row }, i) => {
+      const ly = lyrOf(row, pass, sec), n = sylCount(ly);
+      const key = sec.id + '|' + (row['小节'] || i) + '|' + melOf(row, pass) + '|' + ly;
+      if (!n || sylSeen.has(key)) return;
+      sylSeen.add(key);
+      if (n > attacks[i]) errors.push(where(sec, row) + (pass > 1 ? ' 第' + pass + '遍' : '') + ' 歌词「' + ly.replace(/\s+/g, '') + '」' + n +
+        ' 个字，但只有 ' + attacks[i] + ' 个发音的音符：漏了音、多了字、字放错了小节，或把延音线连过来的音当成了新音');
+    });
+
+    // 伴奏
+    const stepDown = (m) => { m -= 1; while (!scalePcs.has(mod(m, 12))) m -= 1; return m; };
+    seq.forEach(({ sec, last, first }, i) => {
+      const t0 = i * bpb, opts = sec.opts, ch = barChords[i];
+      if (!ch.length) return;
+      const chordAt = (pos) => { for (const c of ch) if (c.start - 1e-6 <= pos && pos < c.end - 1e-6) return c; return ch[ch.length - 1]; };
+
+      const style = opts.strum || 'folk';
+      let base = null;
+      if (STRUMS[style]) base = STRUMS[style];
+      else if (grids[style]) base = gridHits(grids[style], bpb);
+      else if (style !== 'none') { errors.push("[" + sec.id + "] 未定义的扫弦型 '" + style + "'"); }
+      if (base) {
+        const hits = base.filter((h) => h[0] < bpb).map((h) => h.slice());
+        ch.forEach((c) => { if (hits.every((h) => Math.abs(h[0] - c.start) > 1e-6)) hits.push([c.start, 'D', 0.9]); });
+        hits.sort(cmpHit);
+        hits.forEach((h, hi) => {
+          const [pos, dirn, acc] = h, c = chordAt(pos);
+          let notes = voicing(c);
+          if (dirn === 'X') {                       // 切音：极短的闷音和弦
+            notes.forEach((n, ni) => events.push([t0 + pos + ni * 0.01, 0.06, 'guitar', n, acc]));
+            return;
+          }
+          if (dirn === 'U') notes = notes.slice().reverse().slice(0, 3);
+          let nxt = hi + 1 < hits.length ? hits[hi + 1][0] : bpb;
+          if (style === 'hold') nxt = c.end + (last ? 2 : 0);
+          notes.forEach((n, ni) => {
+            const st = pos + ni * 0.03;
+            events.push([t0 + st, Math.max(0.05, nxt - st - 0.02), 'guitar', n, acc * (dirn === 'U' ? 0.85 : 1)]);
+          });
+        });
+      }
+
+      const bstyle = opts.bass || 'walk';
+      if (bstyle !== 'none') {
+        ch.forEach((c, ci) => {
+          const bm = bassNote(c.bass), L = c.end - c.start;
+          if (bstyle === 'root' || L < bpb) {
+            const ring = style === 'hold' && last ? 2 : 0;
+            events.push([t0 + c.start, L * 0.95 + ring, 'bass', bm, 0.9]);
+            return;
+          }
+          if (bpb < 4) {                            // 3/4、2/4：根音 + 五音
+            events.push([t0, Math.min(1.4, bpb * 0.45), 'bass', bm, 0.95]);
+            if (bpb >= 3) events.push([t0 + 2, 0.9, 'bass', bm + 7 <= 55 ? bm + 7 : bm - 5, 0.8]);
+            return;
+          }
+          events.push([t0, 1.4, 'bass', bm, 0.95]);
+          const fifth = bm + 7 <= 55 ? bm + 7 : bm - 5;
+          let approach = null;
+          if (bstyle === 'walk' && ci === ch.length - 1 && i + 1 < seq.length && barChords[i + 1].length) {
+            const nb = bassNote(barChords[i + 1][0].bass);
+            for (const cand of [nb, nb - 12, nb + 12]) {
+              if (Math.abs(cand - bm) >= 1 && Math.abs(cand - bm) <= 2) { const a2 = stepDown(cand); approach = [stepDown(a2), a2]; break; }
+            }
+          }
+          if (approach) {
+            events.push([t0 + 2, 0.95, 'bass', fifth, 0.8]);
+            events.push([t0 + 3, 0.45, 'bass', approach[0], 0.8]);
+            events.push([t0 + 3.5, 0.45, 'bass', approach[1], 0.85]);
+          } else events.push([t0 + 2, 1.8, 'bass', fifth, 0.8]);
+        });
+      }
+
+      if (opts.arp === 'on') {
+        const ord = [0, 1, 2, 3, 2, 1, 2, 3];
+        for (let k = 0; k < Math.floor(bpb * 2); k++) {
+          const pos = k * 0.5, v = voicing(chordAt(pos));
+          const tones = v.slice(0, 3).map((x) => x + 12).concat([v[0] + 24]);
+          events.push([t0 + pos, 0.45, 'arp', tones[ord[k % 8] % tones.length], k % 2 === 0 ? 0.7 : 0.55]);
+        }
+      }
+
+      const dst = opts.drums || 'none'; let D = [];
+      const hats = (open) => { const a = []; for (let k = 0; k < Math.floor(bpb * 2); k++) a.push(open && k * 0.5 === 3.5 ? [k * 0.5, 46, 0.5] : [k * 0.5, 42, k % 2 === 0 ? 0.5 : 0.3]); return a; };
+      if (dst === 'light') {
+        D = [[0, 36, 0.6]];
+        for (let k = 0; k < Math.floor(bpb * 2); k++) D.push([k * 0.5, 42, k % 2 === 0 ? 0.35 : 0.2]);
+      } else if (dst === 'beat' || dst === 'full') {
+        D = [[0, 36, 0.9], [2, 36, 0.8], [1, 38, 0.8], [3, 38, 0.85]];
+        if (dst === 'full') D.push([1.5, 36, 0.55], [3.5, 36, 0.4]);
+        D = D.concat(hats(dst === 'full'));
+        if (dst === 'full' && first) D.push([0, 49, 0.8]);
+        if (last && bpb >= 4) D = D.filter((d) => d[0] < 3).concat([[3, 36, 0.7]], [0, 1, 2, 3].map((q) => [3 + q * 0.25, 38, 0.45 + q * 0.12]));
+        D = D.filter((d) => d[0] < bpb);
+      } else if (dst === 'crash') D = [[0, 49, 0.9], [0, 36, 1.0]];
+      D.forEach(([pos, m, v]) => events.push([t0 + pos, 0.25, 'drum', m, v]));
+    });
+
+    for (const e of events) if (!(e[2] in presetOf)) { errors.push("事件使用了未定义的轨道 '" + e[2] + "'（请在「轨道」表中添加）"); break; }
+    const ev = events.map((e) => [r4(e[0]), r4(e[1]), e[2], Math.round(e[3]), r3(e[4])]);
+    ev.sort((a, b) => (a[0] - b[0]) || (a[2] < b[2] ? -1 : a[2] > b[2] ? 1 : 0) || (a[3] - b[3]));
+
+    // 峰值声部估算
+    const pts = [];
+    ev.forEach((e) => { pts.push([e[0], 1]); pts.push([e[0] + e[1] + (REL[presetOf[e[2]]] !== undefined ? REL[presetOf[e[2]]] : 0.2), -1]); });
+    pts.sort((a, b) => (a[0] - b[0]) || (a[1] - b[1]));
+    let curV = 0, peak = 0; pts.forEach((p) => { curV += p[1]; if (curV > peak) peak = curV; });
+
+    const bars = seq.map(({ sec, pass, row }, i) => ({ t: i * bpb, sec: sec.id, title: sec.title, pass, src: row['小节'] || '',
+      chords: row['和弦'] || '%', mel: melOf(row, pass), lyric: lyrOf(row, pass, sec) }));
+
+    // 接缝检查：段落衔接（反复、跳转）处，前一小节句尾的歌词在曲中别处后面接的是什么
+    const plain = (t) => String(t || '').replace(/[\s（）()，,。、·…!！?？]/g, '');
+    const LY = bars.map((b) => plain(b.lyric));
+    const joins = [];
+    markers.forEach((mk, k) => {
+      if (k === 0) return;
+      const b = Math.round(mk.beat / bpb), pb = bars[b - 1], nb = bars[b];
+      if (!pb || !nb) return;
+      const before = LY[b - 1], after = LY[b];
+      const jn = { bar: b, from: pb.sec + ' 第' + pb.src + '小节', to: nb.sec + ' 第' + nb.src + '小节', before: before, after: after, ok: null, expect: [] };
+      if (before.length >= 2 && after) {
+        const tail = before.slice(-3), fol = new Set();
+        for (let i = 0; i + 1 < LY.length; i++) {
+          if (i === b - 1 || !LY[i] || !LY[i + 1]) continue;
+          if (LY[i].endsWith(tail)) fol.add(LY[i + 1][0]);
+        }
+        if (fol.size) { jn.expect = Array.from(fol); jn.ok = fol.has(after[0]); }
+        if (jn.ok === false) warns.push('[接缝 ' + jn.from + ' → ' + jn.to + '] 「…' + tail + '」在曲中别处后面接的是「' + jn.expect.join('/') +
+          '…」，这里接的是「' + after.slice(0, 4) + '…」：反复或跳转可能走错了');
+      }
+      joins.push(jn);
+    });
+    const score = [], seen = new Set();
+    seq.forEach(({ sec }) => {
+      if (seen.has(sec.id)) return; seen.add(sec.id);
+      const lcols = Array.from(new Set([].concat(...sec.rows.map((r) => Object.keys(r).filter((k) => /^词\d+$/.test(k))))))
+        .sort((a, b) => +a.slice(1) - +b.slice(1));
+      const mcols = Array.from(new Set([].concat(...sec.rows.map((r) => Object.keys(r).filter((k) => /^旋律\d+$/.test(k))))))
+        .sort((a, b) => +a.slice(2) - +b.slice(2));
+      score.push({ id: sec.id, title: sec.title, opts: sec.opts, rows: sec.rows.map((r) => ({ src: r['小节'] || '', chords: r['和弦'] || '',
+        mel: r['旋律'] || '', alt: mcols.map((c) => r[c] || '').filter(Boolean), lyrics: lcols.map((c) => r[c] || ''), note: r['备注'] || '' })) });
+    });
+
+    const poly = parseInt(meta.polyphony || '32', 10);
+    const totalBeats = seq.length * bpb;
+    if (peak > poly) warns.push('估算峰值声部 ' + peak + ' 超过 ' + poly + '，播放时会触发声部抢占');
+    const song = { format: VERSION,
+      meta: { title: meta.title || '未命名', artist: meta.artist || '', source: meta.source || '', key, meter: mn + '/' + md, tempo, beatsPerBar: bpb, polyphony: poly },
+      tracks, events: ev, bars, markers, score, totalBeats };
+    const report = { format: VERSION, bars: seq.length, events: ev.length, duration_sec: Math.round(totalBeats * 60 / tempo * 10) / 10,
+      peak_polyphony_est: peak, polyphony_limit: poly, errors, warnings: warns, joins };
+    return { song, report };
+  }
+
+  // ---------------------------------------------------------------- MIDI 导出
+  const GM_PROGRAM = { lead: 80, bell: 9, pad: 25, pluck: 10, bass: 33 };
+  function vlq(n) { const out = [n & 0x7f]; n >>= 7; while (n) { out.unshift((n & 0x7f) | 0x80); n >>= 7; } return out; }
+  function toMidi(song, ppq) {
+    ppq = ppq || 480;
+    const u32 = (n) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
+    const us = Math.round(60000000 / song.meta.tempo);
+    const chunks = [[0, 0xff, 0x51, 3, (us >> 16) & 255, (us >> 8) & 255, us & 255, 0, 0xff, 0x58, 4, 4, 2, 24, 8, 0, 0xff, 0x2f, 0]];
+    let nxt = 0;
+    song.tracks.forEach((tr) => {
+      let chan;
+      if (tr.preset === 'drum') chan = 9; else { chan = nxt !== 9 ? nxt : 10; nxt = chan + 1; }
+      const msgs = [];
+      song.events.forEach(([b, d, tid, m, v]) => {
+        if (tid !== tr.id) return;
+        const on = Math.round(b * ppq), off = Math.round((b + (chan === 9 ? 0.1 : d)) * ppq);
+        const vel = Math.max(1, Math.min(127, Math.floor(v * 110)));
+        msgs.push([on, 1, [0x90 | chan, m, vel]], [Math.max(off, on + 1), 0, [0x80 | chan, m, 0]]);
+      });
+      msgs.sort((a, b) => (a[0] - b[0]) || (a[1] - b[1]));
+      const name = Array.from(unescape(encodeURIComponent(tr.id))).map((c) => c.charCodeAt(0));
+      let data = [0, 0xff, 0x03].concat(vlq(name.length), name);
+      if (chan !== 9) data = data.concat([0, 0xc0 | chan, GM_PROGRAM[tr.preset] || 0]);
+      data = data.concat([0, 0xb0 | chan, 7, Math.floor(Math.min(1, tr.vol) * 110)]);
+      data = data.concat([0, 0xb0 | chan, 10, Math.max(0, Math.min(127, Math.floor(64 + (tr.pan || 0) * 63)))]);
+      let lastT = 0;
+      msgs.forEach(([tk, , mb]) => { data = data.concat(vlq(tk - lastT), mb); lastT = tk; });
+      chunks.push(data.concat([0, 0xff, 0x2f, 0]));
+    });
+    let out = [0x4d, 0x54, 0x68, 0x64].concat(u32(6), [0, 1, (chunks.length >> 8) & 255, chunks.length & 255, (ppq >> 8) & 255, ppq & 255]);
+    chunks.forEach((c) => { out = out.concat([0x4d, 0x54, 0x72, 0x6b], u32(c.length), c); });
+    return new Uint8Array(out);
+  }
+
+  // ---------------------------------------------------------------- 播放引擎（浏览器）
+  const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  function Engine(song, options) {
+    options = options || {};
+    this.song = song; this.tempo = song.meta.tempo; this.poly = song.meta.polyphony || 32;
+    this.volume = options.volume !== undefined ? options.volume : 0.8;
+    this.loop = !!options.loop;
+    this.playing = false; this.stolen = 0; this.muted = {};
+    this._aBeat = 0; this._aTime = 0; this._idx = 0; this._timer = null; this._voices = []; this._vis = [];
+    this._handlers = {}; this._lastBar = -1; this.ctx = null;
+  }
+  Engine.prototype.on = function (name, fn) { (this._handlers[name] = this._handlers[name] || []).push(fn); return this; };
+  Engine.prototype._emit = function (name, arg) { (this._handlers[name] || []).forEach((fn) => { try { fn(arg); } catch (e) { console.error(e); } }); };
+  Engine.prototype._init = function () {
+    if (this.ctx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const ctx = this.ctx = new AC();
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.2;
+    this.master = ctx.createGain(); this.master.gain.value = this.volume;
+    this.master.connect(comp); comp.connect(ctx.destination);
+    const nb = this.noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), d = nb.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    this.bus = {};
+    this.song.tracks.forEach((t) => {
+      const g = ctx.createGain(); g.gain.value = t.vol;
+      if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = t.pan || 0; g.connect(p); p.connect(this.master); } else g.connect(this.master);
+      this.bus[t.id] = { gain: g, preset: t.preset };
+    });
+  };
+  function env(g, t, a, peak, dec, sus, end, rel) {
+    const p = g.gain, endT = Math.max(end, t + a + 0.001);
+    p.setValueAtTime(0.0001, t); p.linearRampToValueAtTime(peak, t + a); p.setTargetAtTime(peak * sus, t + a, dec);
+    p.setValueAtTime(peak * sus + (peak - peak * sus) * Math.exp(-(endT - (t + a)) / dec), endT);
+    p.linearRampToValueAtTime(0.0001, endT + rel);
+    return endT + rel;
+  }
+  const INST = {
+    lead(E, t, d, m, v, out) {
+      const c = E.ctx, f = mtof(m), end = t + d, stopT = end + 0.15;
+      const o = osc(c, 'square', f, t, stopT), lfo = osc(c, 'sine', 5.6, t, stopT), lg = c.createGain();
+      lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * 0.006, t + 0.4); lfo.connect(lg); lg.connect(o.frequency);
+      const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3200; lp.Q.value = 0.7;
+      const g = c.createGain(); o.connect(lp); lp.connect(g); g.connect(out);
+      return { g, srcs: [o, lfo], end: env(g, t, 0.008, 0.16 * v, 0.2, 0.65, end, 0.08) };
+    },
+    bell(E, t, d, m, v, out) {
+      const c = E.ctx, f = mtof(m), end = t + d, stopT = end + 0.5, g = c.createGain(); g.connect(out);
+      const o1 = osc(c, 'sine', f, t, stopT), o2 = osc(c, 'sine', f * 4, t, stopT), g2 = c.createGain();
+      g2.gain.setValueAtTime(0.35, t); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.25); o1.connect(g); o2.connect(g2); g2.connect(g);
+      return { g, srcs: [o1, o2], end: env(g, t, 0.002, 0.3 * v, 0.45, 0.12, end, 0.4) };
+    },
+    pad(E, t, d, m, v, out) {
+      const c = E.ctx, f = mtof(m), end = t + d, o = osc(c, 'sawtooth', f, t, end + 0.25);
+      const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.5;
+      lp.frequency.setValueAtTime(3000, t); lp.frequency.exponentialRampToValueAtTime(900, t + 0.3);
+      const g = c.createGain(); o.connect(lp); lp.connect(g); g.connect(out);
+      return { g, srcs: [o], end: env(g, t, 0.003, 0.075 * v, 0.25, 0.4, end, d < 0.06 ? 0.03 : 0.12) };
+    },
+    pluck(E, t, d, m, v, out) {
+      const c = E.ctx, f = mtof(m), end = t + d, o = osc(c, 'triangle', f, t, end + 0.3), g = c.createGain();
+      o.connect(g); g.connect(out);
+      return { g, srcs: [o], end: env(g, t, 0.002, 0.2 * v, 0.12, 0.08, end, 0.15) };
+    },
+    bass(E, t, d, m, v, out) {
+      const c = E.ctx, f = mtof(m), end = t + d, stopT = end + 0.1;
+      const o = osc(c, 'square', f, t, stopT), s = osc(c, 'sine', f, t, stopT);
+      const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 560; lp.Q.value = 1.2;
+      const g = c.createGain(); o.connect(lp); lp.connect(g); s.connect(g); g.connect(out);
+      return { g, srcs: [o, s], end: env(g, t, 0.005, 0.22 * v, 0.25, 0.6, end, 0.06) };
+    },
+    drum(E, t, d, m, v, out) {
+      const c = E.ctx, g = c.createGain(); g.connect(out);
+      if (m === 36) {
+        const o = c.createOscillator(); o.type = 'sine';
+        o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12);
+        o.connect(g); g.gain.setValueAtTime(0.9 * v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.28); o.start(t); o.stop(t + 0.3);
+        return { g, srcs: [o], end: t + 0.3 };
+      }
+      const n = c.createBufferSource(); n.buffer = E.noise;
+      const f = c.createBiquadFilter(); n.connect(f); f.connect(g);
+      const srcs = [n]; let len;
+      if (m === 38) {
+        f.type = 'highpass'; f.frequency.value = 1200; len = 0.16;
+        const o = c.createOscillator(); o.type = 'triangle';
+        o.frequency.setValueAtTime(190, t); o.frequency.exponentialRampToValueAtTime(120, t + 0.08);
+        const og = c.createGain(); og.gain.setValueAtTime(0.4 * v, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+        o.connect(og); og.connect(g); o.start(t); o.stop(t + 0.12); srcs.push(o);
+      } else if (m === 42) { f.type = 'highpass'; f.frequency.value = 7500; len = 0.045; }
+      else if (m === 46) { f.type = 'highpass'; f.frequency.value = 6500; len = 0.28; }
+      else { f.type = 'highpass'; f.frequency.value = 4500; len = 1.6; }
+      g.gain.setValueAtTime((m === 38 ? 0.5 : m === 49 ? 0.35 : 0.22) * v, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
+      n.start(t, Math.random() * 0.5); n.stop(t + len + 0.02);
+      return { g, srcs, end: t + len };
+    }
+  };
+  function osc(c, type, f, t, stopT) { const o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.start(t); o.stop(stopT); return o; }
+  function kill(vo, at) {
+    try { vo.g.gain.cancelScheduledValues(at); vo.g.gain.setTargetAtTime(0, at, 0.006); } catch (e) { /* 已结束 */ }
+    vo.srcs.forEach((o) => { try { o.stop(at + 0.05); } catch (e) { /* 已结束 */ } });
+    vo.end = Math.min(vo.end, at + 0.05);
+  }
+  Engine.prototype._play = function (e, t) {
+    const b = this.bus[e[2]]; if (!b || !INST[b.preset]) return;
+    const dur = Math.max(0.03, e[1] * 60 / this.tempo);
+    this._voices = this._voices.filter((x) => x.end > t);
+    if (this._voices.length >= this.poly) {                       // 满 32 声部：抢占最早开始的声部
+      let old = this._voices[0]; this._voices.forEach((x) => { if (x.start < old.start) old = x; });
+      kill(old, t); this._voices.splice(this._voices.indexOf(old), 1); this.stolen++;
+    }
+    const vo = INST[b.preset](this, t, dur, e[3], e[4], b.gain);
+    vo.start = t; vo.trk = e[2]; this._voices.push(vo); this._vis.push(vo);
+  };
+  Engine.prototype.currentBeat = function () { return this.playing ? this._aBeat + (this.ctx.currentTime - this._aTime) * this.tempo / 60 : this._aBeat; };
+  Engine.prototype._lower = function (b) { const E = this.song.events; let lo = 0, hi = E.length; while (lo < hi) { const m = (lo + hi) >> 1; if (E[m][0] < b - 1e-6) lo = m + 1; else hi = m; } return lo; };
+  Engine.prototype._tick = function () {
+    const E = this.song.events, now = this.ctx.currentTime, horizon = now + 0.2;
+    while (this._idx < E.length) {
+      const e = E[this._idx], t = this._aTime + (e[0] - this._aBeat) * 60 / this.tempo;
+      if (t > horizon) break;
+      if (t >= now - 0.01 && !this.muted[e[2]]) this._play(e, Math.max(t, now));
+      this._idx++;
+    }
+    const cb = this.currentBeat(), bi = Math.min(this.song.bars.length - 1, Math.floor(cb / this.song.meta.beatsPerBar));
+    if (bi !== this._lastBar && cb < this.song.totalBeats) { this._lastBar = bi; this._emit('bar', bi); }
+    if (cb >= this.song.totalBeats + 3) {
+      if (this.loop) { this.seek(0); this._emit('loop'); } else { this.stop(); this._emit('end'); }
+    }
+  };
+  Engine.prototype._silence = function () { if (!this.ctx) return; const now = this.ctx.currentTime; this._voices.forEach((v) => kill(v, now)); this._voices = []; this._vis = []; };
+  Engine.prototype.play = function () {
+    this._init();
+    const p = this.ctx.resume ? this.ctx.resume() : null;
+    if (this._aBeat >= this.song.totalBeats) this._aBeat = 0;
+    this._aTime = this.ctx.currentTime + 0.06; this._idx = this._lower(this._aBeat); this.playing = true; this._lastBar = -1;
+    clearInterval(this._timer); this._timer = setInterval(() => this._tick(), 25); this._tick();
+    this._emit('state', 'playing');
+    return p;
+  };
+  Engine.prototype.pause = function () { if (!this.playing) return; this._aBeat = this.currentBeat(); this.playing = false; clearInterval(this._timer); this._silence(); this._emit('state', 'paused'); };
+  Engine.prototype.stop = function () { this.pause(); this._aBeat = 0; this._lastBar = -1; this._emit('state', 'stopped'); };
+  Engine.prototype.toggle = function () { return this.playing ? this.pause() : this.play(); };
+  Engine.prototype.seek = function (beat) {
+    const was = this.playing;
+    if (was) { clearInterval(this._timer); this.playing = false; this._silence(); }
+    this._aBeat = Math.max(0, Math.min(this.song.totalBeats - 0.001, beat)); this._lastBar = -1;
+    if (was) this.play();
+  };
+  Engine.prototype.seekBar = function (i) { this.seek(i * this.song.meta.beatsPerBar); };
+  Engine.prototype.setTempo = function (bpm) { if (this.playing) { this._aBeat = this.currentBeat(); this._aTime = this.ctx.currentTime; } this.tempo = bpm; };
+  Engine.prototype.setVolume = function (v) { this.volume = v; if (this.master) this.master.gain.value = v; };
+  Engine.prototype.setMuted = function (id, on) { this.muted[id] = !!on; };
+  Engine.prototype.activeVoices = function () {
+    if (!this.ctx) return [];
+    const now = this.ctx.currentTime; this._vis = this._vis.filter((v) => v.end > now);
+    return this._vis.filter((v) => v.start <= now);
+  };
+  Engine.prototype.timeOf = function (beat) { return beat * 60 / this.tempo; };
+
+  /** 自动播放：先直接尝试；浏览器要求用户手势时，等第一次点击/触摸/按键再开始。返回 'started' | 'waiting'。 */
+  function autoplay(engine, opts) {
+    opts = opts || {};
+    const target = opts.target || document;
+    try { engine.play(); } catch (e) { /* 无 AudioContext */ }
+    if (engine.ctx && engine.ctx.state === 'running') return 'started';
+    engine.pause();
+    const go = () => { ['pointerdown', 'keydown', 'touchstart'].forEach((n) => target.removeEventListener(n, go, true)); engine.play(); if (opts.onStart) opts.onStart(); };
+    ['pointerdown', 'keydown', 'touchstart'].forEach((n) => target.addEventListener(n, go, true));
+    if (opts.onWait) opts.onWait();
+    return 'waiting';
+  }
+
+  return { VERSION, compile, parseMd, toMidi, Engine, autoplay, voicing, KEY_PC, QUAL, STRUMS };
+});
+</script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  let eng = null, src = null, song = null, lastText = '';
+  const fmt = (s) => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+
+  function showReport(rep) {
+    const js = (rep.joins || []).filter((j) => j.before || j.after);
+    let h = '', t = [];
+    if (rep.errors.length) {
+      h += '<div class="e"><b>错误 ' + rep.errors.length + ' 处（要改）</b><br>' + rep.errors.map(esc).join('<br>') + '</div>';
+      t.push('错误 ' + rep.errors.length + ' 处：', ...rep.errors);
+    }
+    if (rep.warnings.length) {
+      h += '<div class="w"><b>需要核对 ' + rep.warnings.length + ' 处</b><br>' + rep.warnings.map(esc).join('<br>') + '</div>';
+      t.push('需要核对 ' + rep.warnings.length + ' 处：', ...rep.warnings);
+    }
+    if (!rep.errors.length && !rep.warnings.length) h += '<div class="ok">检查通过：拍数、字数、接缝都没发现问题（' + rep.bars + ' 小节，' + fmt(rep.duration_sec) + '）</div>';
+    if (js.length) {
+      const rows = js.map((j) => (j.ok === false ? '⚠ ' : '') + j.from + '「' + (j.before || '（无词）') + '」 → ' + j.to + '「' + (j.after || '（无词）') + '」');
+      h += '<details><summary>接缝 ' + js.length + ' 处：反复和跳转前后的歌词，确认能连成原句</summary>' + rows.map(esc).join('<br>') + '</details>';
+      t.push('接缝：', ...rows);
+    }
+    $('er').innerHTML = h;
+    lastText = t.length ? t.join('\n') : '检查通过';
+  }
+
+  function load(force) {
+    const text = $('md').value;
+    if (eng && text === src && !force) return true;
+    if (eng) eng.stop();
+    const res = Chord32.compile(text);
+    showReport(res.report);
+    src = text;
+    if (!res.song.events.length) { $('st').textContent = '没有可播放的音符'; eng = null; return false; }
+    song = res.song;
+    eng = new Chord32.Engine(song);
+    eng.on('state', (s) => { $('play').textContent = s === 'playing' ? '⏸ 暂停' : '▶ 播放'; });
+    eng.on('end', () => { $('st').textContent = '播放结束'; });
+    return true;
+  }
+
+  $('play').addEventListener('click', () => { if (load()) eng.toggle(); });
+  $('stop').addEventListener('click', () => { if (eng) eng.stop(); $('st').textContent = '已停止'; });
+  $('check').addEventListener('click', () => { load(true); $('st').textContent = '已检查'; });
+  $('copy').addEventListener('click', () => {
+    if (!lastText) load(true);
+    const done = () => { $('st').textContent = '检查结果已复制，可以直接贴回给模型'; };
+    const fallback = () => {
+      const ta = document.createElement('textarea'); ta.value = lastText; document.body.appendChild(ta); ta.select();
+      let ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      if (ok) done(); else $('st').textContent = '浏览器不允许自动复制，请手动选中下面的检查结果复制';
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(lastText).then(done, fallback); else fallback();
+  });
+  $('md').addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); if (load()) eng.toggle(); } });
+  $('open').addEventListener('click', () => $('file').click());
+  $('file').addEventListener('change', (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => { $('md').value = r.result; $('st').textContent = '已载入 ' + f.name; load(true); };
+    r.readAsText(f, 'utf-8'); e.target.value = '';
+  });
+
+  setInterval(() => {
+    if (!eng || !eng.playing) return;
+    const b = eng.currentBeat(), i = Math.min(song.bars.length - 1, Math.floor(b / song.meta.beatsPerBar)), bar = song.bars[i];
+    $('st').textContent = song.meta.title + ' · ' + fmt(eng.timeOf(b)) + ' / ' + fmt(eng.timeOf(song.totalBeats)) + ' · ' + bar.title + ' · ' + bar.chords + (bar.lyric ? ' · ' + bar.lyric : '');
+  }, 200);
+  load(true);
+})();
+</script>
+
+
+</body></html>
