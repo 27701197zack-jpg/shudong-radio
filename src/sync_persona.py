@@ -134,6 +134,21 @@ def build(texts):
             ", ".join(json.dumps(x, ensure_ascii=False) for x in nodes["nodeD"]["helper"]),
         )
     )
+    # 时段文案
+    ts_lines = []
+    for key, v in texts.get("timeSlots", {}).items():
+        ts_lines.append("      %s: {" % json.dumps(key, ensure_ascii=False))
+        ts_lines.append("        label: %s," % json.dumps(v.get("label", ""), ensure_ascii=False))
+        ts_lines.append("        hostOpening: %s," % json.dumps(v.get("hostOpening", ""), ensure_ascii=False))
+        ts_lines.append("        cohostOpening: %s," % json.dumps(v.get("cohostOpening", ""), ensure_ascii=False))
+        ts_lines.append("        hostFallbacks: [%s]," % ", ".join(json.dumps(x, ensure_ascii=False) for x in v.get("hostFallbacks", [])))
+        ts_lines.append("        cohostFallbacks: [%s]" % ", ".join(json.dumps(x, ensure_ascii=False) for x in v.get("cohostFallbacks", [])))
+        ts_lines.append("      },")
+    ts_block = ",\n\n    // 四个时段：白天 / 傍晚 / 深夜 / 凌晨失眠（语气随时间变）\n    timeSlots: {\n" + "\n".join(ts_lines) + "\n    }"
+    if "timeSlots:" not in cfg:
+        m = re.search(r"\n  \};\n", cfg)
+        cfg = cfg[: m.start()] + ts_block + cfg[m.start():]
+
     # 插在 PersonaConfig 对象结尾（第 87 行那个 "  };"）
     if "nodes: {" not in cfg:
         m = re.search(r"\n  \};\n", cfg)

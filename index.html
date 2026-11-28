@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>FM 19.82 · 树洞电台</title>
   <pre id="debugPanel" style="display:none"></pre>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- tailwind CDN 一旦变慢，阻塞式加载会把下面所有脚本一起卡住。
+       defer 让它不挡解析：页面先活起来，样式随后补上。 -->
+  <script src="https://cdn.tailwindcss.com" defer></script>
   <script>
   /* ==== 32和弦 MD 乐谱编译器 + Web Audio 播放引擎（单文件，无依赖） ==== */
 /*!
@@ -2138,6 +2140,8 @@
         if (sessionId !== state.playbackSessionId) return;
         state.isPlaying = false;
         updateWalkmanVisuals();
+        // 记忆：这盘带子听完了
+        if (window.Memory) window.Memory.noteTape(tape);
         // 节点 C：播完进入留白
         if (window.Studio) window.Studio.onPlaybackEnded();
       });
@@ -2626,6 +2630,8 @@
           state.guessAttemptCount = 0;
           // 气泡：猜中之后才冒出来（提前显示会剧透）
           state.pendingBubble = tape.bubble || '';
+          // 记忆：这首歌猜中过
+          if (window.Memory) window.Memory.noteGuess(tape);
           const hook = tape.hooks[Math.floor(Math.random() * tape.hooks.length)];
           return `一耳朵就听出来了，正是${tape.answer}。${hook}`;
         }
@@ -2970,6 +2976,18 @@
       cancelPendingAiReply();
       const reqId = state.activeRequestId;
 
+      // 记忆档案：记下这次聊到的主题（下次开场会接）
+      if (window.Memory) window.Memory.setLastTopic(val);
+
+      // 记忆档案：解析听众的出生年代（ageHook 用）
+      if (window.Memory) {
+        const y = window.Memory.parseBirthYear(val);
+        if (y && !window.Memory.getBirthYear()) {
+          window.Memory.setBirthYear(y);
+          console.info('[FM 19.82] 已记住听众年代：' + y);
+        }
+      }
+
       // 双人播音室：听众一开口，立刻中止自动伴随闲聊（节点 D）
       let offerTape = null, performTape = null;
       if (window.Studio) {
@@ -3036,6 +3054,10 @@
           if (replyText && replyText.length >= 4 && replyText !== state.lastHostReply) {
             bubble.finish(replyText);
             pushChatHistory('assistant', replyText);
+            // ageHook：聊满 3 轮还没记年代，顺口问一句
+            if (maybeAskBirthYear()) {
+              setTimeout(() => appendHostMessage('对了老伙计，你是哪一年出生的呀？80 几年的？', false), 700);
+            }
             return;
           }
 
@@ -3085,10 +3107,52 @@
       ]
     ];
 
+    // ---- 时段感知：白天 / 傍晚 / 深夜 / 凌晨失眠 ----
+    function getTimeSlot() {
+      const h = new Date().getHours();
+      if (h >= 6 && h < 18) return 'day';
+      if (h >= 18 && h < 22) return 'evening';
+      if (h >= 22 || h < 1) return 'night';
+      return 'late';
+    }
+
+    function timeSlotCfg() {
+      const slots = (window.PersonaConfig && window.PersonaConfig.timeSlots) || {};
+      return slots[getTimeSlot()] || slots.night || {};
+    }
+
+    // ---- 回头客接话（记忆档案）----
+    function returningGreeting() {
+      const M = window.Memory;
+      if (!M || !M.isReturning()) return '';
+      const days = M.daysSinceLast();
+      const mem = M.get();
+      const dim = M.topDim();
+      let s = '';
+      if (days === 0) s = '又来啦。';
+      else if (days === 1) s = '昨天那盘听完了，今天接着来？';
+      else if (days != null && days < 30) s = days + '天没来了吧。';
+      else s = '好久没听见你的声音了。';
+      if (dim) s += '老样子，还是爱听点' + dim + '的。';
+      if (mem.lastTopic) s += '上次你说到「' + mem.lastTopic + '」，后来怎么样了？';
+      return s;
+    }
+
+    // ---- ageHook：聊满 3 轮还没记年代，顺口问一句 ----
+    function maybeAskBirthYear() {
+      const M = window.Memory;
+      if (!M || M.getBirthYear()) return false;
+      if ((state.turnCount || 0) < 3) return false;   // 聊满 3 轮才问
+      return true;
+    }
+
     function playOpeningBroadcast() {
       const list = document.getElementById('messageList');
       list.innerHTML = '';
       const script = OPENING_SCRIPTS[Math.floor(Math.random() * OPENING_SCRIPTS.length)];
+      const slot = timeSlotCfg();
+      const back = returningGreeting();
+
       appendHostMessage(script[0], true);
       setTimeout(() => {
         appendHostMessage(script[1], false);
@@ -3096,6 +3160,11 @@
       setTimeout(() => {
         if (script[2]) appendHostMessage(script[2], false);
       }, 1200);
+      // 回头客接话 + 时段开场
+      setTimeout(() => {
+        if (back) appendHostMessage(back, false);
+        else if (slot.hostOpening) appendHostMessage(slot.hostOpening, false);
+      }, 2000);
     }
 
     function retuneRadio() {
@@ -3116,6 +3185,7 @@
 
     window.onload = function () {
       bindInputGuard();
+      if (window.Memory) window.Memory.visit();
       if (window.Ambience) window.Ambience.init();
       initDebugPanel();
       updateWalkmanVisuals();
@@ -3258,6 +3328,13 @@
 
       // 阿喵的捧哏兜底：优先按当前磁带的维度挑，挑不到就用通用池
       function pickCohostFallback(tape) {
+        // 先看时段池，再看维度池
+        const slot = (typeof getTimeSlot === 'function') ? getTimeSlot() : null;
+        const slots = (PC && PC.timeSlots) || {};
+        const bySlot = slot && slots[slot] && slots[slot].cohostFallbacks;
+        if (bySlot && bySlot.length) {
+          return bySlot[Math.floor(Math.random() * bySlot.length)];
+        }
         const dimMap = (COHOST.fallbacksByDimension) || {};
         const d = String((tape && tape.dimension) || '');
         const hit = Object.keys(dimMap).find((k) => d.includes(k) && dimMap[k] && dimMap[k].length);
@@ -3267,7 +3344,11 @@
       }
 
       function pickFallback(persona) {
-        const list = (persona && persona.fallbacks) || HOST.fallbacks;
+        // 按时段优先：深夜的台子和白天的台子不是一个语气
+        const slot = (typeof getTimeSlot === 'function') ? getTimeSlot() : null;
+        const slots = (PC && PC.timeSlots) || {};
+        const bySlot = slot && slots[slot] && slots[slot][persona === COHOST ? 'cohostFallbacks' : 'hostFallbacks'];
+        const list = (bySlot && bySlot.length) ? bySlot : ((persona && persona.fallbacks) || HOST.fallbacks);
         return list[Math.floor(Math.random() * list.length)];
       }
 
@@ -3751,5 +3832,6 @@
   </script>
   <script src="studio.js"></script>
   <script src="ambience.js"></script>
+  <script src="memory.js"></script>
 </body>
 </html>
