@@ -3129,12 +3129,21 @@
         if (spoilerSafe) {
           const allNames = [];
           const lib = (typeof TAPE_LIBRARY !== 'undefined' ? TAPE_LIBRARY : []);
+          // 艺人字段可能是「Beyond（黄家驹 词曲）」，而模型回复里说的是裸的「Beyond」，
+          // 所以要把分隔符切开的每一段短名也加进过滤表
+          const pushNames = (v) => {
+            if (!v) return;
+            allNames.push(String(v));
+            String(v).split(/[/·、（()、,，\s]+/).forEach((part) => {
+              if (part && part.length >= 2) allNames.push(part);
+            });
+          };
           lib.forEach((t) => {
-            if (t && t.title) allNames.push(t.title);
-            if (t && t.artist) allNames.push(t.artist);
+            if (t && t.title) pushNames(t.title);
+            if (t && t.artist) pushNames(t.artist);
           });
-          if (tape && tape.title) allNames.push(tape.title);
-          if (tape && tape.artist) allNames.push(tape.artist);
+          if (tape && tape.title) pushNames(tape.title);
+          if (tape && tape.artist) pushNames(tape.artist);
           recent = recent.split('\n').map((line) => {
             if (line.indexOf('听众：') === 0) return line;   // 听众自己说的不算剧透
             let l = line;
@@ -3157,9 +3166,16 @@
         if (spoilerSafe) {
           const names = [];
           const lib = (typeof TAPE_LIBRARY !== 'undefined' ? TAPE_LIBRARY : []);
+          const pushNames = (v) => {
+            if (!v) return;
+            names.push(String(v));
+            String(v).split(/[/·、（()、,，\s]+/).forEach((part) => {
+              if (part && part.length >= 2) names.push(part);
+            });
+          };
           lib.forEach((t) => {
-            if (t && t.title) names.push(t.title);
-            if (t && t.artist) names.push(t.artist);
+            if (t && t.title) pushNames(t.title);
+            if (t && t.artist) pushNames(t.artist);
           });
           let h = String(hostLine || '');
           names.forEach((w) => { if (w) h = h.split(w).join('某盘'); });

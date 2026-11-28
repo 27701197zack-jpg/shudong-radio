@@ -173,7 +173,7 @@
     const ctx = captured.join('\n');
     log(ctx.length > 0 && !ctx.includes('海阔天空') && !ctx.includes('Beyond'),
         '猜歌防剧透：上下文不含歌名与艺人',
-        ctx.length > 0 ? ('上下文 ' + ctx.length + ' 字，无歌名/艺人 ✓') : '未捕获到上下文');
+        ctx.length > 0 ? ('上下文 ' + ctx.length + ' 字' + (ctx.includes('海阔天空') ? '｜含歌名！' : ctx.includes('Beyond') ? '｜含艺人！' : '｜无歌名/艺人 ✓')) : '未捕获到上下文');
   }
 
   // 3. 「帮我挑一首打气的歌」→ 选歌 + 完整跑完演出
