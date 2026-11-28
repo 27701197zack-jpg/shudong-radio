@@ -46,14 +46,29 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     sock.send(JSON.stringify({ id: i, method, params: params || {} }));
   });
 
+  const logs = [];
   sock.addEventListener('message', (ev) => {
     const m = JSON.parse(ev.data);
+    if (m.method === 'Runtime.consoleAPICalled') {
+      logs.push('[' + m.params.type + '] ' + m.params.args.map(a => a.value ?? a.description ?? '').join(' ').slice(0, 240));
+    }
+    if (m.method === 'Runtime.exceptionThrown') {
+      logs.push('[EXC] ' + String(m.params.exceptionDetails?.exception?.description || m.params.exceptionDetails?.text || '').slice(0, 300));
+    }
     if (m.id && pending.has(m.id)) { pending.get(m.id)(m.result); pending.delete(m.id); }
   });
+  globalThis.__cdpLogs = logs;
 
   await new Promise((r) => sock.addEventListener('open', r));
   await send('Runtime.enable');
   await send('Page.enable');
+
+  // 先给页面一次真实点击，满足 AudioContext / 用户手势的要求
+  try {
+    await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 640, y: 400, button: 'left', clickCount: 1 });
+    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 640, y: 400, button: 'left', clickCount: 1 });
+    console.log('[cdp] 已注入一次真实点击');
+  } catch (e) { console.log('[cdp] 点击注入失败:', e.message); }
 
   // 可选：把本地测试脚本直接注入线上页面（无法改文件的场景）
   const injectFile = process.argv[4];
@@ -85,6 +100,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     console.log('[debug] page:', JSON.stringify(u));
   }
   console.log(r.result && r.result.value);
+  const clog = globalThis.__cdpLogs || [];
+  console.log('\n--- 页面控制台 (' + clog.length + ' 条) ---');
+  console.log(clog.slice(-30).join('\n'));
 
   const err = await send('Runtime.evaluate', {
     expression: `(window.__ERRORS__||[]).join('\\n') || '(无页面错误)'`,

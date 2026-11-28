@@ -2447,28 +2447,35 @@
       scrollToBottom();
     }
 
-    function appendHostMessage(text, instant = false) {
+    // 两个角色：阿猫（主播 · 暖琥珀）/ 阿喵（助手 · 薄荷绿）
+    const PERSONA_UI = {
+      host: {
+        label: '主播 · 阿猫 (FM 19.82)',
+        color: 'var(--accent-amber)',
+        avatar: '<rect x="3" y="4" width="10" height="9" fill="#f7d098" /><rect x="3" y="2" width="2" height="2" fill="#f7d098" /><rect x="11" y="2" width="2" height="2" fill="#f7d098" /><rect x="2" y="3" width="12" height="1" fill="#4ecdc4" /><rect x="1" y="5" width="2" height="5" fill="#4ecdc4" /><rect x="13" y="5" width="2" height="5" fill="#4ecdc4" /><rect x="5" y="7" width="2" height="2" fill="#2b2129" /><rect x="9" y="7" width="2" height="2" fill="#2b2129" /><rect x="4" y="10" width="2" height="1" fill="#ff8fa3" /><rect x="10" y="10" width="2" height="1" fill="#ff8fa3" />'
+      },
+      cohost: {
+        label: '助手 · 阿喵',
+        color: 'var(--accent-mint)',
+        avatar: '<rect x="2" y="3" width="12" height="10" fill="#a8e6d4" /><rect x="1" y="1" width="3" height="3" fill="#a8e6d4" /><rect x="12" y="1" width="3" height="3" fill="#a8e6d4" /><rect x="4" y="6" width="2" height="2" fill="#2b2129" /><rect x="10" y="6" width="2" height="2" fill="#2b2129" /><rect x="7" y="9" width="2" height="1" fill="#2b2129" /><rect x="6" y="10" width="4" height="1" fill="#2b2129" />'
+      }
+    };
+    function personaUI(role) { return PERSONA_UI[role] || PERSONA_UI.host; }
+
+    function appendHostMessage(text, instant = false, role = 'host') {
+      const ui = personaUI(role);
       const list = document.getElementById('messageList');
       const row = document.createElement('div');
       row.className = 'flex items-start gap-2';
       row.innerHTML = `
         <div style="background-color: var(--bg-bubble-bot);" class="w-8 h-8 pixel-panel flex items-center justify-center shrink-0 mt-4 rounded">
           <svg viewBox="0 0 16 16" width="24" height="24" class="avatar-svg" shape-rendering="crispEdges">
-            <rect x="3" y="4" width="10" height="9" fill="#f7d098" />
-            <rect x="3" y="2" width="2" height="2" fill="#f7d098" />
-            <rect x="11" y="2" width="2" height="2" fill="#f7d098" />
-            <rect x="2" y="3" width="12" height="1" fill="#4ecdc4" />
-            <rect x="1" y="5" width="2" height="5" fill="#4ecdc4" />
-            <rect x="13" y="5" width="2" height="5" fill="#4ecdc4" />
-            <rect x="5" y="7" width="2" height="2" fill="#2b2129" />
-            <rect x="9" y="7" width="2" height="2" fill="#2b2129" />
-            <rect x="4" y="10" width="2" height="1" fill="#ff8fa3" />
-            <rect x="10" y="10" width="2" height="1" fill="#ff8fa3" />
+            ${ui.avatar}
           </svg>
         </div>
 
         <div class="max-w-[84%] flex flex-col items-start gap-1">
-          <span style="color: var(--accent-amber);" class="font-vt text-xs tracking-wider px-1">主播 · 阿猫 (FM 19.82)</span>
+          <span style="color: ${ui.color};" class="font-vt text-xs tracking-wider px-1">${ui.label}</span>
           <div style="background-color: var(--bg-bubble-bot);" class="pixel-panel px-3 py-2 text-xs sm:text-sm leading-relaxed rounded-md select-text">
             <span class="msg-content"></span><span style="background-color: var(--accent-amber);" class="pixel-cursor inline-block w-1.5 h-3 ml-1 align-middle"></span>
           </div>
@@ -2610,27 +2617,19 @@
       return null;
     }
 
-    function createStreamingHostBubble() {
+    function createStreamingHostBubble(role = 'host') {
+      const ui = personaUI(role);
       const list = document.getElementById('messageList');
       const row = document.createElement('div');
       row.className = 'flex items-start gap-2';
       row.innerHTML = `
         <div style="background-color: var(--bg-bubble-bot);" class="w-8 h-8 pixel-panel flex items-center justify-center shrink-0 mt-4 rounded">
           <svg viewBox="0 0 16 16" width="24" height="24" class="avatar-svg" shape-rendering="crispEdges">
-            <rect x="3" y="4" width="10" height="9" fill="#f7d098" />
-            <rect x="3" y="2" width="2" height="2" fill="#f7d098" />
-            <rect x="11" y="2" width="2" height="2" fill="#f7d098" />
-            <rect x="2" y="3" width="12" height="1" fill="#4ecdc4" />
-            <rect x="1" y="5" width="2" height="5" fill="#4ecdc4" />
-            <rect x="13" y="5" width="2" height="5" fill="#4ecdc4" />
-            <rect x="5" y="7" width="2" height="2" fill="#2b2129" />
-            <rect x="9" y="7" width="2" height="2" fill="#2b2129" />
-            <rect x="4" y="10" width="2" height="1" fill="#ff8fa3" />
-            <rect x="10" y="10" width="2" height="1" fill="#ff8fa3" />
+            ${ui.avatar}
           </svg>
         </div>
         <div class="max-w-[84%] flex flex-col items-start gap-1">
-          <span style="color: var(--accent-amber);" class="font-vt text-xs tracking-wider px-1">主播 · 阿猫 (FM 19.82)</span>
+          <span style="color: ${ui.color};" class="font-vt text-xs tracking-wider px-1">${ui.label}</span>
           <div style="background-color: var(--bg-bubble-bot);" class="pixel-panel px-3 py-2 text-xs sm:text-sm leading-relaxed rounded-md select-text">
             <span class="msg-content opacity-60">……</span><span style="background-color: var(--accent-amber);" class="pixel-cursor inline-block w-1.5 h-3 ml-1 align-middle"></span>
           </div>
@@ -2752,11 +2751,13 @@
     const OPENING_SCRIPTS = [
       [
         '滋滋……调频锁定 FM 19.82 树洞电台。晚上好，老伙计，我是值班主播阿猫。播音室的橘子汽水刚开盖，台灯也拧亮了。',
-        '后台曲库现在是 58 盘完整全曲 32 和弦老歌，全都装在随身听卡带架里！点底下【⏏ EJECT 弹出小磁带】就能抽带试听、也能点【🎲 重新洗牌】刷新盲盒，听完随时回来跟老伙计猜歌聊天！'
+        '后台曲库现在是 58 盘完整全曲 32 和弦老歌，全都装在随身听卡带架里！点底下【⏏ EJECT 弹出小磁带】就能抽带试听、也能点【🎲 重新洗牌】刷新盲盒，听完随时回来跟老伙计猜歌聊天！',
+        '不着急回话。要不就先挑两盘完整的听会儿——有些东西，得等磁带转过两遍才听得出来。'
       ],
       [
         '欢迎回到 FM 19.82 树洞电台，咱们 80 后的深夜小据点。白天在外面当大人辛苦啦，这会儿不用端着。',
-        '随身听后台收录了 58 盘完整全曲 32 和弦老歌，一盘不落全在卡带架里！点底下【⏏ EJECT 弹出小磁带】挑一盘推进去听听，或者直接点【💬 说点啥】跟老伙计聊聊今天的故事！'
+        '随身听后台收录了 58 盘完整全曲 32 和弦老歌，一盘不落全在卡带架里！点底下【⏏ EJECT 弹出小磁带】挑一盘推进去听听，或者直接点【💬 说点啥】跟老伙计聊聊今天的故事！',
+        '要是还没想好开口说什么，就先听着。播音室不打烊，我给你留着位置。'
       ]
     ];
 
@@ -2768,6 +2769,9 @@
       setTimeout(() => {
         appendHostMessage(script[1], false);
       }, 240);
+      setTimeout(() => {
+        if (script[2]) appendHostMessage(script[2], false);
+      }, 1200);
     }
 
     function retuneRadio() {
@@ -2799,209 +2803,484 @@
     };
   </script>
 
+  <script src="persona-config.js"></script>
   <script>
     // =========================================================================
-    // 7. 端侧轻量 AI 陪聊引擎（纯静默无感版 · 默认直连 ./models/minimind2-onnx）
-    //    - 前端零加载提示、零多余按钮，完全保持复古树洞界面
-    //    - 开页 300ms 后后台静默拉取并缓存；未就绪或异常时自动走预设树洞秒回
-    //    - 如需在控制台调试：window.TreeholeAI.getStatus()
+    // 8. 双人电台播音室（阿猫 + 阿喵）
+    //    - 阿猫（主理人）：76.1MB 主模型，控场扣题、认真回应
+    //    - 阿喵（气氛组）：27MB 小模型，附和感叹、轻吐槽
+    //    - 推理全部在 Worker 里：主线程不阻塞 → 磁带演奏不断
+    //    - 同一时刻只跑一个模型（主线程调度器串行化）
+    //    - 听众说话最高优先级：立刻打断当前推理、换话题
+    //    - 人设、台词、兜底话术全在 persona-config.js，改配置不改代码
     // =========================================================================
     (function (root) {
-      const MODEL_ID = './models/minimind2-onnx';
+      const PC = root.PersonaConfig || {};
+      const HOST = PC.host;
+      const COHOST = PC.cohost;
       const MODEL_DTYPE = 'q4';
-      const MAX_NEW_TOKENS = 64;
+      const MODELS = {
+        main: { key: 'main', url: './models/minimind2-onnx', label: '阿猫·大模型' },
+        small: { key: 'small', url: './models/minimind2-small-onnx', label: '阿喵·小模型' }
+      };
+      const AUTO_TURNS_MAX = 3;      // 有限回合自动互聊
+      const RELAY_GAP = [2200, 3200]; // 接力停顿（ms）
 
-      let status = 'idle'; // idle | loading | ready | fallback
-      let backendName = '';
-      let generator = null;
-      let transformersLib = null;
+      let status = 'idle';           // idle | loading | ready | fallback
       let loadPromise = null;
-      let activeAbort = false;
+      let backendName = '';
+      const pool = {};               // engine -> { worker, ready, promise, resolve }
+      let reqSeq = 0;
+      let generation = 0;            // 代际号：听众一说话就 +1，用来作废旧接力
+      let autoTurnsLeft = 0;
+      let relayTimer = null;
+      let relayHandler = null;       // 由页面注入，用来把阿喵的话显示到聊天流
+      const pending = new Map();
 
-      function buildMessages({ userText, tape, hook, history }) {
-        const tapeLines = tape
-          ? [
-              '【当前播放磁带】',
-              `歌名：《${tape.title}》- ${tape.artist}`,
-              `歌曲背景：${tape.hint || ''}`,
-              `年代画面：${tape.clue || ''}`,
-              `心境共鸣：${tape.bubble || ''}`,
-              `可顺手递出的回忆切口：${hook || ''}`
-            ].join('\n')
-          : '【当前播放磁带】播音室正在放80后老歌，陪听众随便聊聊生活与回忆。';
+      // ---- 公屏共享记忆池：最近 6 条，带角色标签 ----
+      const publicScreen = [];
+      function pushPublic(role, name, text) {
+        publicScreen.push({ role, name, text: String(text || '') });
+        while (publicScreen.length > 6) publicScreen.shift();
+      }
+      function publicTail(n, excludeRole) {
+        return publicScreen
+          .filter((m) => m.role !== excludeRole)
+          .slice(-n)
+          .map((m) => (m.role === 'listener' ? '听众：' + m.text : m.name + '：' + m.text))
+          .join('\n');
+      }
 
-        const systemPrompt = [
-          '【身份】你是「FM 19.82 · 树洞电台」的值班主播阿猫，专门陪80后听老歌、聊心事。',
-          '【原则】',
-          '1. 语气平实、克制、有温度，像深夜老友坐在桌边聊天，不说教、不灌鸡汤、不列“1、2、3”，每次只回1到2句中文短句（约20到55字）。',
-          '2. 如果听众问起这首歌的问题（如歌手、年份、背景），先用一句简短准确的话答出来，马上把话头轻巧绕回听众自己的经历或回忆上。',
-          '3. 你的核心目的不是自己长篇大论，而是借着这首歌和80后共同记忆（老物件、少年初听与中年再听的时差），把话筒递给听众，引导对方把心里想说的话说出来。',
-          tapeLines
-        ].join('\n');
+      const today = () => root.getDailyTopic();
 
-        const msgs = [{ role: 'system', content: systemPrompt }];
-        if (Array.isArray(history)) {
-          history.slice(-4).forEach((m) => {
-            if (m && m.role && m.content) {
-              msgs.push({ role: m.role, content: m.content });
-            }
-          });
+      // ------------------------------------------------------------------
+      // 回复质量守卫
+      // ------------------------------------------------------------------
+      const BAD_REPLY = new RegExp([
+        '感谢您的反馈', '感谢您的(?:来电|咨询|支持)', '很高兴(?:为您|能够|看到|帮助)',
+        '有什么(?:我可以)?帮(?:您|你)', '作为(?:一个)?(?:AI|人工智能|助手)', '日新月异',
+        '为您提供', '敬请', '请问有什么', '很高兴(?:您|你)的到来', '为您效劳', '不客气',
+        '让我们开始', '作为(?:一个)?例子', '参考版权', '在这\\d+首', '歌曲中', '专辑中',
+        '曲库中', '我(?:的)?功能', '远小于', '我(?:目前|其实)?(?:没有|无法|不能|不)(?:关于|找到|提供|知道|了解|该|任何)',
+        '根据您提供', '您是否', '此外', '另请', '如有其他', '请随时', '欢迎随时',
+        '请问', '建议您', '希望(?:能|可以)帮', '如果您', '抱歉，我', '好的，',
+        '综上所述', '总而言之', '首先', '其次'
+      ].join('|'));
+
+      function bigrams(s) {
+        const t = String(s || '').replace(/[\s，。！？、,.!?"'「」『』（）()]/g, '');
+        const set = new Set();
+        for (let i = 0; i < t.length - 1; i++) set.add(t.slice(i, i + 2));
+        if (t.length === 1) set.add(t);
+        return set;
+      }
+
+      function jaccard(a, b) {
+        if (!a.size || !b.size) return 0;
+        let inter = 0;
+        a.forEach((x) => { if (b.has(x)) inter++; });
+        return inter / (a.size + b.size - inter);
+      }
+
+      /**
+       * 守卫：判断一段回复能不能放给听众
+       *  - 客服腔 / 助手腔 / 训练语料残渣 → 拦
+       *  - 含「您」→ 拦（深夜老友场景该说「你」）
+       *  - 列表体 → 拦
+       *  - 与最近 2 条公屏消息字符重合度 > 0.55 → 复读机，拦
+       */
+      function guardCheck(text, tape) {
+        const t = String(text || '').trim();
+        if (!t) return { ok: false, why: '空' };
+        if (!/[一-鿿]/.test(t)) return { ok: false, why: '非中文' };
+        if (t.length < 8) return { ok: false, why: '太短' };
+        if (t.length > 60) return { ok: false, why: '太长' };
+        if (BAD_REPLY.test(t)) return { ok: false, why: '客服腔' };
+        if (/您/.test(t)) return { ok: false, why: '用了您' };
+        if (/^(?:Sure|Hello|Hi|Of course|I'm|I am)\b/i.test(t)) return { ok: false, why: '英文开头' };
+        if (/^\s*1[.、]/.test(t) || /^\s*2[.、]/.test(t)) return { ok: false, why: '列表体' };
+        if ((t.match(/[，。！？、]/g) || []).length === 0) return { ok: false, why: '没中文标点' };
+        const allowed = [tape && tape.title, tape && tape.artist].filter(Boolean).join('|');
+        const latin = t.replace(new RegExp(allowed, 'g'), '').match(/[A-Za-z]{2,}/g) || [];
+        if (latin.length >= 2) return { ok: false, why: '混英文' };
+        // 复读机检测：和最近 2 条公屏消息比
+        const g = bigrams(t);
+        const prevs = publicScreen.filter((m) => m.role !== 'listener').slice(-2);
+        for (const p of prevs) {
+          if (jaccard(g, bigrams(p.text)) > 0.55) return { ok: false, why: '复读' };
         }
-        msgs.push({ role: 'user', content: userText });
-        return msgs;
+        return { ok: true };
       }
 
       function cleanReplyText(raw) {
-        let s = String(raw || '').trim();
-        s = s.replace(/^(?:主播|阿猫|电台|FM\s*19\.82|assistant|回复)\s*[：:·\-]?\s*/i, '');
-        s = s.replace(/\r?\n+/g, ' ').replace(/\s{2,}/g, ' ').trim();
-        const parts = s.match(/[^。！？!?]+[。！？!?]?/g) || [s];
+        let t = String(raw || '').trim();
+        t = t.replace(/^(?:主播|助手|阿猫|阿喵|电台|FM\s*19\.82|assistant|回复)\s*[：:·\-]?\s*/i, '');
+        t = t.replace(/\r?\n+/g, ' ').replace(/\s{2,}/g, ' ').trim();
+        const parts = t.match(/[^。！？!?]+[。！？!?]?/g) || [t];
         let joined = parts.slice(0, 2).join('').trim();
-        if (joined.length > 78) {
-          joined = joined.slice(0, 75).replace(/[，、；,;\s]+$/, '') + '……';
+        if (joined.length > 60) {
+          joined = joined.slice(0, 57).replace(/[，、；,;\s]+$/, '') + '……';
         }
         return joined;
       }
 
-      async function detectDevice() {
-        // 4-bit（q4）模型固定走 WASM：onnxruntime-web 的 WebGPU EP 目前不完整支持
-        // int4 kernel（MatMulNBits 会报 "cannot convert shape"，BlockQ4 则静默算错）。
-        // fp32 / fp16 才考虑 WebGPU。
-        if (MODEL_DTYPE === 'q4') return 'wasm';
-        if (typeof navigator !== 'undefined' && navigator.gpu) {
-          try {
-            const adapter = await navigator.gpu.requestAdapter();
-            if (adapter) return 'webgpu';
-          } catch (e) {}
-        }
-        return 'wasm';
+      function pickFallback(persona) {
+        const list = (persona && persona.fallbacks) || HOST.fallbacks;
+        return list[Math.floor(Math.random() * list.length)];
       }
 
-      async function ensureLoaded() {
-        if (status === 'ready' && generator) return true;
-        if (loadPromise) return loadPromise;
+      // ------------------------------------------------------------------
+      // 三层上下文注入：今日主题 + 当前磁带 + 听众最新插话（最高权重）
+      // ------------------------------------------------------------------
+      function buildHostMessages({ userText, tape, hook }) {
+        const topic = today();
+        const msgs = [{ role: 'system', content: HOST.prompt }];
+        HOST.fewShot.forEach((pair) => pair.forEach((m) => msgs.push(m)));
+        const topicLine = '【今日主题】' + topic.title + '——' + topic.angle;
+        const tapeLine = tape
+          ? '【正在放的磁带】《' + tape.title + '》 ' + tape.artist + '｜' + (tape.clue || '') + '｜' + (tape.hint || '')
+          : '【正在放的磁带】播音室放着老歌。';
+        const recent = publicTail(3, 'listener');
+        const listenerLine = '【听众刚说】' + userText;
+        msgs.push({
+          role: 'user',
+          content: [topicLine, tapeLine, hook ? '【可以递出的回忆切口】' + hook : '', recent ? '【刚刚的对话】\n' + recent : '', listenerLine]
+            .filter(Boolean).join('\n')
+        });
+        return msgs;
+      }
 
+      // 阿喵只吃最小上下文：主题一句话 + 上一条发言
+      function buildCohostMessages({ hostLine, tape }) {
+        const topic = today();
+        const msgs = [{ role: 'system', content: COHOST.prompt }];
+        COHOST.fewShot.forEach((pair) => pair.forEach((m) => msgs.push(m)));
+        msgs.push({
+          role: 'user',
+          content: '主题：' + topic.title + '\n阿猫：' + (hostLine || (tape ? '在放《' + tape.title + '》' : '在放老歌'))
+        });
+        return msgs;
+      }
+
+      // ------------------------------------------------------------------
+      // 规则层：危机红线 / 歌曲事实直答 / 跑题拉回
+      // ------------------------------------------------------------------
+      function crisisReply(userText) {
+        if (!root.CRISIS_KEYWORDS.test(userText)) return '';
+        return root.CRISIS_REPLY;
+      }
+
+      function songFactReply(userText, tape) {
+        if (!tape || !root.SONG_FACT_RE.test(userText)) return '';
+        const hook = (tape.hooks && tape.hooks[0]) || '';
+        return '这盘是《' + tape.title + '》——' + tape.artist + '。' + (tape.hint || '') + (hook ? ' ' + hook : '');
+      }
+
+      const OFFTOPIC_RULES = [
+        {
+          re: /(?:写代码|代码|python|javascript|函数|报错|异常栈|算法|数据库|sql\b|api\b|接口|正则|调试|部署|编译|架构|前端|后端|爬虫|模型训练|linux|git\b)/i,
+          reply: '这个我还真答不上来，播音室今晚不搞技术。倒是你——是不是又跟这些东西较上劲了？'
+        },
+        {
+          re: /(?:翻译|查资料|查一下|百度|谷歌|维基|百科|的定义|什么意思|原理是什么|怎么读|多少钱|地址是|网址是|快递|订票|挂号|股票|股价|汇率|天气|今天几号|星期几|几点钟|现在几点)/,
+          reply: '这种事儿得问外面的明白人，我这儿只有老歌。不过你特意跑来找我这一趟，心里肯定还压着点别的。'
+        },
+        {
+          re: /(?:算一下|计算|等于多少|百分之|乘以|除以|开根号|数学题|这道题)/,
+          reply: '算术我不在行，播音室只管放歌。不过你这脑子转这么快，平时是干什么的？'
+        },
+        {
+          re: /(?:头疼|发烧|失眠|胃疼|吃什么药|该挂什么科|大夫|血压|抑郁|焦虑症|能起诉|律师|打官司|违法吗)/,
+          reply: '这种正经事得找专业的人，别听我这个破收音机的。心里要是闷得慌，倒可以跟我念叨念叨。'
+        },
+        {
+          re: /^(?:你是谁|你叫什么|你是机器人吗|你是ai吗|你会什么|你能做什么|你是程序)/i,
+          reply: '我是阿猫，这电台的值班主播。别的不太会，就是陪你听歌，听你唠叨两句。'
+        }
+      ];
+
+      function offTopicReply(userText, tape) {
+        const t = String(userText || '');
+        if (!t) return '';
+        const aboutTape = tape && (
+          t.includes(tape.title) ||
+          (tape.artist && t.includes(tape.artist)) ||
+          /(?:这首歌|这盘|这首|谁唱|谁写|哪年|什么时候发行)/.test(t)
+        );
+        if (aboutTape) return '';
+        for (const rule of OFFTOPIC_RULES) {
+          if (rule.re.test(t)) return rule.reply;
+        }
+        return '';
+      }
+
+      // ------------------------------------------------------------------
+      // Worker 池 + 串行推理锁
+      // ------------------------------------------------------------------
+      function spawnWorker(engine) {
+        const spec = MODELS[engine];
+        // 必须真实文件（blob module worker 里 import 外部 ESM 会失败）
+        const w = new Worker(new URL('./ai-worker.js', location.href).href, { type: 'module' });
+        const slot = { worker: w, engine, ready: false, promise: null, resolve: null };
+        slot.promise = new Promise((res) => { slot.resolve = res; });
+
+        w.onmessage = (ev) => {
+          const m = ev.data;
+          if (m.type === 'ready') {
+            slot.ready = true;
+            backendName = (m.backend || 'wasm').toUpperCase();
+            slot.resolve();
+            console.info('[FM 19.82] ' + spec.label + '已就绪 (' + m.loadMs + 'ms · ' + backendName + ')');
+          } else if (m.type === 'libRetry') {
+            console.warn('[FM 19.82] ' + spec.label + '第 ' + m.attempt + ' 次拉取库失败，重试中:', m.message);
+          } else if (m.type === 'bootError') {
+            console.warn('[FM 19.82] ' + spec.label + '加载失败:', m.message);
+            slot.resolve();
+          } else if (m.type === 'token') {
+            const p = pending.get(m.id);
+            if (!p) return;
+            p.buf += m.text;
+            const preview = cleanReplyText(p.buf);
+            if (!preview) return;
+            if (BAD_REPLY.test(preview)) { p.bad = true; return; }
+            if (p.onToken) p.onToken(preview);
+          } else if (m.type === 'done') {
+            const p = pending.get(m.id);
+            if (!p) return;
+            pending.delete(m.id);
+            const txt = cleanReplyText(m.text) || cleanReplyText(p.buf);
+            const g = guardCheck(txt, p.tape);
+            p.resolve(g.ok ? txt : (p.fallback || pickFallback(p.persona)));
+          } else if (m.type === 'error') {
+            const p = pending.get(m.id);
+            if (p) { pending.delete(m.id); p.resolve(p.fallback || pickFallback(p.persona)); }
+            console.warn('[FM 19.82] 推理失败:', m.message);
+          }
+        };
+        w.onerror = (e) => {
+          console.warn('[FM 19.82] ' + spec.label + ' worker 异常:', (e && e.message) || e);
+          slot.resolve();
+        };
+
+        w.postMessage({
+          type: 'boot',
+          spec: { key: engine, url: spec.url, dtype: MODEL_DTYPE, device: 'wasm', engine }
+        });
+        pool[engine] = slot;
+        return slot;
+      }
+
+      /** 串行推理锁：同一时刻只跑一个模型（host 与 cohost 共用一条队列） */
+      let inferenceChain = Promise.resolve();
+      function enqueue(fn) {
+        const run = inferenceChain.then(fn, fn);
+        inferenceChain = run.then(() => {}, () => {});
+        return run;
+      }
+
+      function askWorker(engine, payload) {
+        const slot = pool[engine];
+        if (!slot || !slot.ready) return Promise.resolve('');
+        const id = ++reqSeq;
+        return new Promise((resolve) => {
+          pending.set(id, {
+            resolve,
+            onToken: payload.onToken,
+            buf: '',
+            tape: payload.tape,
+            persona: payload.persona,
+            fallback: payload.fallback
+          });
+          try {
+            slot.worker.postMessage(Object.assign({ type: 'generate', id }, payload));
+          } catch (e) {
+            pending.delete(id);
+            resolve(payload.fallback || pickFallback(payload.persona));
+            return;
+          }
+          setTimeout(() => {
+            if (pending.has(id)) { pending.delete(id); resolve(payload.fallback || pickFallback(payload.persona)); }
+          }, 40000);
+        });
+      }
+
+      // ------------------------------------------------------------------
+      // 接力：阿猫说完 → 阿喵捧哏 → 有限回合 → IDLE
+      // ------------------------------------------------------------------
+      function clearRelay() {
+        if (relayTimer) { clearTimeout(relayTimer); relayTimer = null; }
+      }
+
+      function scheduleRelay(hostLine, tape) {
+        clearRelay();
+        if (autoTurnsLeft <= 0) return;
+        const gen = generation;
+        const gap = RELAY_GAP[0] + Math.floor(Math.random() * (RELAY_GAP[1] - RELAY_GAP[0]));
+        relayTimer = setTimeout(async () => {
+          relayTimer = null;
+          if (gen !== generation) return;          // 听众已插话，旧的接力作废
+          if (autoTurnsLeft <= 0) return;
+          autoTurnsLeft -= 1;
+
+          const line = await cohostReply({ hostLine, tape });
+          if (gen !== generation) return;
+          if (!line) return;
+          pushPublic('cohost', COHOST.name, line);
+          if (relayHandler) relayHandler('cohost', line);
+        }, gap);
+      }
+
+      async function cohostReply({ hostLine, tape }) {
+        if (!pool.small || !pool.small.ready) return '';
+        const messages = buildCohostMessages({ hostLine, tape });
+        const raw = await enqueue(() => askWorker('small', {
+          engine: 'small',
+          messages,
+          maxNewTokens: COHOST.maxNewTokens,
+          temperature: 0.8,
+          topP: 0.9,
+          repetitionPenalty: 1.15,
+          tape,
+          persona: COHOST
+        }));
+        const txt = cleanReplyText(raw);
+        const g = guardCheck(txt, tape);
+        return g.ok ? txt : pickFallback(COHOST);
+      }
+
+      // ------------------------------------------------------------------
+      // 对外接口
+      // ------------------------------------------------------------------
+      async function ensureLoaded() {
+        if (status === 'ready') return true;
+        if (loadPromise) return loadPromise;
         if (typeof location !== 'undefined' && location.protocol === 'file:') {
           status = 'fallback';
           console.info('[FM 19.82] 检测到 file:// 打开，端侧模型需通过 http://localhost 或 GitHub Pages 加载，当前使用预设树洞。');
           return false;
         }
-
         loadPromise = (async () => {
           status = 'loading';
-          try {
-            if (!transformersLib) {
-              transformersLib = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3');
-            }
-            if (transformersLib.env) {
-              const isLocal = MODEL_ID.startsWith('./') || MODEL_ID.startsWith('/');
-              transformersLib.env.useBrowserCache = true;
-              transformersLib.env.allowLocalModels = isLocal;
-              transformersLib.env.allowRemoteModels = !isLocal;
-            }
-
-            const device = await detectDevice();
-            backendName = device.toUpperCase();
-
-            try {
-              generator = await transformersLib.pipeline('text-generation', MODEL_ID, {
-                dtype: MODEL_DTYPE,
-                device
-              });
-            } catch (primaryErr) {
-              if (device === 'webgpu') {
-                backendName = 'WASM';
-                generator = await transformersLib.pipeline('text-generation', MODEL_ID, {
-                  dtype: MODEL_DTYPE,
-                  device: 'wasm'
-                });
-              } else {
-                throw primaryErr;
-              }
-            }
-
-            status = 'ready';
-            console.info(`[FM 19.82] 端侧树洞模型已静默就绪 (${MODEL_ID} · ${backendName})`);
-            return true;
-          } catch (err) {
-            generator = null;
-            status = 'fallback';
-            console.warn('[FM 19.82] 端侧模型未就绪，已静默保持预设树洞模式:', err);
-            return false;
-          } finally {
-            loadPromise = null;
-          }
+          // 小模型先上（27MB，很快），阿喵能先冒泡
+          const small = spawnWorker('small');
+          await small.promise;
+          // 大模型随后（76MB），后台静默
+          const main = spawnWorker('main');
+          await main.promise;
+          if (main.ready) status = 'ready';
+          else status = 'fallback';
+          return status === 'ready';
         })();
-
         return loadPromise;
       }
 
       async function generateReply({ userText, tape, hook, history, onToken }) {
-        if (!generator || status !== 'ready') return '';
-        activeAbort = false;
+        generation += 1;                 // 听众插话：作废上一轮的接力
+        clearRelay();
+        autoTurnsLeft = AUTO_TURNS_MAX;
+        pushPublic('listener', '老伙计', userText);
 
-        const messages = buildMessages({ userText, tape, hook, history });
-        let streamed = '';
-        let gotFirstToken = false;
-
-        const TextStreamer = transformersLib && transformersLib.TextStreamer;
-        let streamer = null;
-        if (TextStreamer && generator.tokenizer) {
-          streamer = new TextStreamer(generator.tokenizer, {
-            skip_prompt: true,
-            skip_special_tokens: true,
-            callback_function: (tokenText) => {
-              if (activeAbort) return;
-              gotFirstToken = true;
-              streamed += tokenText;
-              if (onToken) {
-                const preview = cleanReplyText(streamed);
-                if (preview) onToken(preview);
-              }
-            }
-          });
+        // 1. 情绪危机红线：绝不进模型
+        const crisis = crisisReply(userText);
+        if (crisis) {
+          autoTurnsLeft = 0;             // 红线时刻不搞接力
+          return crisis;
         }
 
-        const genTask = generator(messages, {
-          max_new_tokens: MAX_NEW_TOKENS,
-          do_sample: true,
-          temperature: 0.75,
-          top_p: 0.9,
-          repetition_penalty: 1.18,
-          return_full_text: false,
-          streamer: streamer || undefined
-        });
-
-        const timeoutMs = backendName === 'WEBGPU' ? 12000 : 25000;
-        const timeoutTask = new Promise((_, reject) => {
-          setTimeout(() => {
-            if (!gotFirstToken) reject(new Error('FIRST_TOKEN_TIMEOUT'));
-          }, timeoutMs);
-        });
-
-        const output = await Promise.race([genTask, timeoutTask]);
-        if (activeAbort) return '';
-
-        let finalRaw = streamed;
-        if (!finalRaw && Array.isArray(output) && output[0]) {
-          const gen = output[0].generated_text;
-          if (typeof gen === 'string') {
-            finalRaw = gen;
-          } else if (Array.isArray(gen) && gen.length) {
-            const last = gen[gen.length - 1];
-            finalRaw = (last && last.content) || '';
-          }
+        // 2. 歌曲事实直答：由规则层答，不让 0.1B 自由发挥
+        const fact = songFactReply(userText, tape);
+        if (fact) {
+          pushPublic('host', HOST.name, fact);
+          scheduleRelay(fact, tape);
+          return fact;
         }
-        return cleanReplyText(finalRaw);
+
+        // 3. 跑题拉回
+        const off = offTopicReply(userText, tape);
+        if (off) {
+          pushPublic('host', HOST.name, off);
+          scheduleRelay(off, tape);
+          return off;
+        }
+
+        // 4. 主模型还没好 → 主播先走预设树洞（页面那边会兜底），阿喵可以先暖场
+        if (!pool.main || !pool.main.ready) {
+          scheduleRelay('', tape);
+          return '';
+        }
+
+        const messages = buildHostMessages({ userText, tape, hook });
+        const raw = await enqueue(() => askWorker('main', {
+          engine: 'main',
+          messages,
+          maxNewTokens: HOST.maxNewTokens,
+          temperature: 0.72,
+          topP: 0.9,
+          repetitionPenalty: 1.18,
+          tape,
+          persona: HOST,
+          onToken
+        }));
+        const txt = cleanReplyText(raw);
+        const g = guardCheck(txt, tape);
+        const final = g.ok ? txt : pickFallback(HOST);
+        pushPublic('host', HOST.name, final);
+        scheduleRelay(final, tape);
+        return final;
       }
 
       root.TreeholeAI = {
         ensureLoaded,
         generateReply,
-        abortCurrent() { activeAbort = true; },
-        isReady() { return status === 'ready' && !!generator; },
-        getStatus() { return { status, backend: backendName, modelId: MODEL_ID }; }
+        // 阿喵的接力话交给页面渲染（页面脚本在前面，appendHostMessage 已是全局函数）
+        setRelayHandler(fn) { relayHandler = fn; },
+        interrupt() {
+          generation += 1;
+          clearRelay();
+          autoTurnsLeft = 0;
+          Object.keys(pool).forEach((k) => {
+            try { pool[k].worker.postMessage({ type: 'abort' }); } catch (e) {}
+          });
+          pending.forEach((p) => p.resolve(''));
+          pending.clear();
+        },
+        abortCurrent() { this.interrupt(); },
+        isReady() { return status === 'ready' && !!(pool.main && pool.main.ready); },
+        isCohostReady() { return !!(pool.small && pool.small.ready); },
+        getStatus() {
+          return {
+            status,
+            backend: backendName,
+            host: !!(pool.main && pool.main.ready),
+            cohost: !!(pool.small && pool.small.ready),
+            turnsLeft: autoTurnsLeft,
+            screen: publicScreen.length
+          };
+        },
+        // 测试用
+        _guard: guardCheck,
+        _publicScreen: publicScreen,
+        _pushPublic: pushPublic
       };
+
+      // 阿喵的接力话 → 页面聊天流
+      root.TreeholeAI.setRelayHandler(function (role, text) {
+        if (typeof root.appendHostMessage === 'function') {
+          root.appendHostMessage(text, false, role);
+        }
+      });
+
+      // 自己负责起模型。
+      // 页面那边虽然也有一次 ensureLoaded()，但它写在 300ms 定时器里，
+      // 而本模块脚本在 body 最末尾 —— CDN 慢的时候脚本还没执行完，
+      // 页面的那次调用会被 `if (window.TreeholeAI)` 挡掉，模型就永远不加载。
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function () {
+          root.TreeholeAI.ensureLoaded();
+        });
+      } else {
+        root.TreeholeAI.ensureLoaded();
+      }
     })(window);
   </script>
 </body>
