@@ -1,4 +1,6 @@
-src/.venv/
-src/__pycache__/
+.venv/
+.venv-*/
+__pycache__/
 *.pyc
 .DS_Store
+node_modules/

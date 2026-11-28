@@ -1841,7 +1841,11 @@
       typingTimer: null,
       finishCallback: null,
       memoryQueue: [],
-      turnCount: 0
+      turnCount: 0,
+      chatHistory: [],
+      hookCursor: {},
+      lastHostReply: '',
+      activeRequestId: 0
     };
 
     // =========================================================================
@@ -2034,7 +2038,7 @@
 
     function reshuffleTapes() {
       stopPlayback();
-      const fresh100 = drawRandom100Tapes();
+      const fresh100 = drawTapes();
       ACTIVE_TAPES.length = 0;
       ACTIVE_TAPES.push(...fresh100);
       state.selectedTape = ACTIVE_TAPES[0];
@@ -2046,6 +2050,7 @@
     }
 
     function insertAndPlaySelectedTape() {
+      cancelPendingAiReply();
       state.isEjected = false;
       state.pendingGuessTape = state.selectedTape;
       state.guessAttemptCount = 0;
@@ -2064,6 +2069,7 @@
     }
 
     function switchPrevNextTape(delta) {
+      cancelPendingAiReply();
       const idx = ACTIVE_TAPES.findIndex(t => t.no === state.selectedTape.no);
       const nextIdx = (idx + delta + ACTIVE_TAPES.length) % ACTIVE_TAPES.length;
       state.selectedTape = ACTIVE_TAPES[nextIdx];
@@ -2541,23 +2547,199 @@
       if (state.finishCallback) state.finishCallback();
     }
 
-    function handleSendMessage(e) {
+    function pickRotatingHook(tape) {
+      if (!tape || !Array.isArray(tape.hooks) || !tape.hooks.length) return '';
+      const idx = state.hookCursor[tape.no] || 0;
+      const hook = tape.hooks[idx % tape.hooks.length];
+      state.hookCursor[tape.no] = (idx + 1) % tape.hooks.length;
+      return hook;
+    }
+
+    function pushChatHistory(role, content) {
+      if (!content) return;
+      state.chatHistory.push({ role, content: String(content).trim() });
+      if (state.chatHistory.length > 6) {
+        state.chatHistory = state.chatHistory.slice(-6);
+      }
+      if (role === 'assistant') {
+        state.lastHostReply = String(content).trim();
+      }
+    }
+
+    function cancelPendingAiReply() {
+      state.activeRequestId += 1;
+      if (window.TreeholeAI) {
+        window.TreeholeAI.abortCurrent();
+      }
+    }
+
+    function tryRuleIntercept(rawInput) {
+      const cleaned = rawInput.trim().replace(/[.!?。！？]+$/g, '');
+      const lower = cleaned.toLowerCase();
+
+      if (/^(?:下一首|换一首|换一盘|切歌|切带)$/.test(cleaned)) {
+        switchPrevNextTape(1);
+        return `好咧，咔哒换到磁带 #${state.selectedTape.no} 啦。听着“${state.selectedTape.clue}”，先顺耳听着，想到什么随时跟我聊。`;
+      }
+      if (/^(?:上一首|上一盘)$/.test(cleaned)) {
+        switchPrevNextTape(-1);
+        return `倒带回到磁带 #${state.selectedTape.no} 啦。还是那股老味道，想聊点什么我都在。`;
+      }
+
+      if (state.pendingGuessTape) {
+        const tape = state.pendingGuessTape;
+        const hitExact = tape.keywords.some(kw => lower.includes(kw.toLowerCase()));
+        const admittedUnknown = /(?:没有听出来|没听出来|听不出来|听不出|不知道|猜不出|猜不到|忘记了|忘了|记不清|没印象|叫啥|哪首|什么歌|啥歌|提示|提醒|公布|揭晓|不记得|想不起来|耳熟)/.test(cleaned);
+        const guessedOther = OTHER_SONG_HINTS.find(s => s.keywords.some(k => lower.includes(k)));
+
+        if (hitExact || admittedUnknown || guessedOther) {
+          return buildRadioReply(rawInput);
+        }
+        state.pendingGuessTape = null;
+        state.guessAttemptCount = 0;
+      }
+
+      if (/(?:这首|这歌|刚才那首|正在放).*(?:谁唱|什么歌|叫啥|叫什么|哪一年|哪年|背景|专辑)/.test(cleaned)) {
+        const tape = state.selectedTape;
+        if (tape && !(window.TreeholeAI && window.TreeholeAI.isReady())) {
+          const hook = pickRotatingHook(tape);
+          return `这盘是${tape.answer}，${tape.hint}。${hook}`;
+        }
+      }
+
+      return null;
+    }
+
+    function createStreamingHostBubble() {
+      const list = document.getElementById('messageList');
+      const row = document.createElement('div');
+      row.className = 'flex items-start gap-2';
+      row.innerHTML = `
+        <div style="background-color: var(--bg-bubble-bot);" class="w-8 h-8 pixel-panel flex items-center justify-center shrink-0 mt-4 rounded">
+          <svg viewBox="0 0 16 16" width="24" height="24" class="avatar-svg" shape-rendering="crispEdges">
+            <rect x="3" y="4" width="10" height="9" fill="#f7d098" />
+            <rect x="3" y="2" width="2" height="2" fill="#f7d098" />
+            <rect x="11" y="2" width="2" height="2" fill="#f7d098" />
+            <rect x="2" y="3" width="12" height="1" fill="#4ecdc4" />
+            <rect x="1" y="5" width="2" height="5" fill="#4ecdc4" />
+            <rect x="13" y="5" width="2" height="5" fill="#4ecdc4" />
+            <rect x="5" y="7" width="2" height="2" fill="#2b2129" />
+            <rect x="9" y="7" width="2" height="2" fill="#2b2129" />
+            <rect x="4" y="10" width="2" height="1" fill="#ff8fa3" />
+            <rect x="10" y="10" width="2" height="1" fill="#ff8fa3" />
+          </svg>
+        </div>
+        <div class="max-w-[84%] flex flex-col items-start gap-1">
+          <span style="color: var(--accent-amber);" class="font-vt text-xs tracking-wider px-1">主播 · 阿猫 (FM 19.82)</span>
+          <div style="background-color: var(--bg-bubble-bot);" class="pixel-panel px-3 py-2 text-xs sm:text-sm leading-relaxed rounded-md select-text">
+            <span class="msg-content opacity-60">……</span><span style="background-color: var(--accent-amber);" class="pixel-cursor inline-block w-1.5 h-3 ml-1 align-middle"></span>
+          </div>
+        </div>
+      `;
+      list.appendChild(row);
+      scrollToBottom();
+
+      const contentEl = row.querySelector('.msg-content');
+      const cursorEl = row.querySelector('.pixel-cursor');
+      return {
+        update(text) {
+          contentEl.classList.remove('opacity-60');
+          contentEl.textContent = text;
+          scrollToBottom();
+        },
+        finish(finalText) {
+          contentEl.classList.remove('opacity-60');
+          contentEl.textContent = finalText;
+          if (cursorEl) cursorEl.remove();
+          scrollToBottom();
+        },
+        remove() {
+          row.remove();
+        }
+      };
+    }
+
+    async function handleSendMessage(e) {
       e.preventDefault();
       const input = document.getElementById('replyInput');
       const val = input.value.trim();
       if (!val) return;
 
       if (state.isTyping) finishTypingNow();
+      cancelPendingAiReply();
+      const reqId = state.activeRequestId;
+
       input.value = '';
       playChipBeep(587, 0.04, 'square', 0.025);
 
       appendListenerMessage(val);
       switchToWalkmanMode();
 
-      const reply = buildRadioReply(val);
+      const ruleReply = tryRuleIntercept(val);
+      if (ruleReply) {
+        pushChatHistory('user', val);
+        pushChatHistory('assistant', ruleReply);
+        setTimeout(() => {
+          if (reqId !== state.activeRequestId) return;
+          appendHostMessage(ruleReply, false);
+        }, 260);
+        return;
+      }
+
+      if (window.TreeholeAI && window.TreeholeAI.isReady()) {
+        const tape = state.selectedTape;
+        const hook = pickRotatingHook(tape);
+        const historySnapshot = state.chatHistory.slice(-4);
+        pushChatHistory('user', val);
+
+        const bubble = createStreamingHostBubble();
+        try {
+          const replyText = await window.TreeholeAI.generateReply({
+            userText: val,
+            tape,
+            hook,
+            history: historySnapshot,
+            onToken: (partial) => {
+              if (reqId !== state.activeRequestId) return;
+              bubble.update(partial);
+            }
+          });
+
+          if (reqId !== state.activeRequestId) {
+            bubble.remove();
+            return;
+          }
+
+          if (replyText && replyText.length >= 4 && replyText !== state.lastHostReply) {
+            bubble.finish(replyText);
+            pushChatHistory('assistant', replyText);
+            return;
+          }
+
+          const fallback = buildRadioReply(val);
+          bubble.finish(fallback);
+          pushChatHistory('assistant', fallback);
+          return;
+        } catch (err) {
+          console.warn('[FM 19.82] 端侧推理回落预设树洞:', err);
+          if (reqId !== state.activeRequestId) {
+            bubble.remove();
+            return;
+          }
+          const fallback = buildRadioReply(val);
+          bubble.finish(fallback);
+          pushChatHistory('assistant', fallback);
+          return;
+        }
+      }
+
+      const fallbackReply = buildRadioReply(val);
+      pushChatHistory('user', val);
+      pushChatHistory('assistant', fallbackReply);
       setTimeout(() => {
-        appendHostMessage(reply, false);
-      }, 300);
+        if (reqId !== state.activeRequestId) return;
+        appendHostMessage(fallbackReply, false);
+      }, 280);
     }
 
     function toggleStudioTheme() {
@@ -2590,10 +2772,13 @@
 
     function retuneRadio() {
       if (state.isTyping) finishTypingNow();
+      cancelPendingAiReply();
       stopPlayback();
       state.isEjected = false;
       state.memoryQueue = [];
       state.turnCount = 0;
+      state.chatHistory = [];
+      state.lastHostReply = '';
       state.pendingGuessTape = null;
       state.guessAttemptCount = 0;
       switchToWalkmanMode();
@@ -2605,7 +2790,215 @@
       updateWalkmanVisuals();
       renderTapeShelf();
       playOpeningBroadcast();
+      // 首屏与开场白就绪后，纯后台静默加载本地 ./models/minimind2-onnx，前端无任何加载界面
+      setTimeout(() => {
+        if (window.TreeholeAI) {
+          window.TreeholeAI.ensureLoaded();
+        }
+      }, 300);
     };
+  </script>
+
+  <script>
+    // =========================================================================
+    // 7. 端侧轻量 AI 陪聊引擎（纯静默无感版 · 默认直连 ./models/minimind2-onnx）
+    //    - 前端零加载提示、零多余按钮，完全保持复古树洞界面
+    //    - 开页 300ms 后后台静默拉取并缓存；未就绪或异常时自动走预设树洞秒回
+    //    - 如需在控制台调试：window.TreeholeAI.getStatus()
+    // =========================================================================
+    (function (root) {
+      const MODEL_ID = './models/minimind2-onnx';
+      const MODEL_DTYPE = 'q4';
+      const MAX_NEW_TOKENS = 64;
+
+      let status = 'idle'; // idle | loading | ready | fallback
+      let backendName = '';
+      let generator = null;
+      let transformersLib = null;
+      let loadPromise = null;
+      let activeAbort = false;
+
+      function buildMessages({ userText, tape, hook, history }) {
+        const tapeLines = tape
+          ? [
+              '【当前播放磁带】',
+              `歌名：《${tape.title}》- ${tape.artist}`,
+              `歌曲背景：${tape.hint || ''}`,
+              `年代画面：${tape.clue || ''}`,
+              `心境共鸣：${tape.bubble || ''}`,
+              `可顺手递出的回忆切口：${hook || ''}`
+            ].join('\n')
+          : '【当前播放磁带】播音室正在放80后老歌，陪听众随便聊聊生活与回忆。';
+
+        const systemPrompt = [
+          '【身份】你是「FM 19.82 · 树洞电台」的值班主播阿猫，专门陪80后听老歌、聊心事。',
+          '【原则】',
+          '1. 语气平实、克制、有温度，像深夜老友坐在桌边聊天，不说教、不灌鸡汤、不列“1、2、3”，每次只回1到2句中文短句（约20到55字）。',
+          '2. 如果听众问起这首歌的问题（如歌手、年份、背景），先用一句简短准确的话答出来，马上把话头轻巧绕回听众自己的经历或回忆上。',
+          '3. 你的核心目的不是自己长篇大论，而是借着这首歌和80后共同记忆（老物件、少年初听与中年再听的时差），把话筒递给听众，引导对方把心里想说的话说出来。',
+          tapeLines
+        ].join('\n');
+
+        const msgs = [{ role: 'system', content: systemPrompt }];
+        if (Array.isArray(history)) {
+          history.slice(-4).forEach((m) => {
+            if (m && m.role && m.content) {
+              msgs.push({ role: m.role, content: m.content });
+            }
+          });
+        }
+        msgs.push({ role: 'user', content: userText });
+        return msgs;
+      }
+
+      function cleanReplyText(raw) {
+        let s = String(raw || '').trim();
+        s = s.replace(/^(?:主播|阿猫|电台|FM\s*19\.82|assistant|回复)\s*[：:·\-]?\s*/i, '');
+        s = s.replace(/\r?\n+/g, ' ').replace(/\s{2,}/g, ' ').trim();
+        const parts = s.match(/[^。！？!?]+[。！？!?]?/g) || [s];
+        let joined = parts.slice(0, 2).join('').trim();
+        if (joined.length > 78) {
+          joined = joined.slice(0, 75).replace(/[，、；,;\s]+$/, '') + '……';
+        }
+        return joined;
+      }
+
+      async function detectDevice() {
+        if (typeof navigator !== 'undefined' && navigator.gpu) {
+          try {
+            const adapter = await navigator.gpu.requestAdapter();
+            if (adapter) return 'webgpu';
+          } catch (e) {}
+        }
+        return 'wasm';
+      }
+
+      async function ensureLoaded() {
+        if (status === 'ready' && generator) return true;
+        if (loadPromise) return loadPromise;
+
+        if (typeof location !== 'undefined' && location.protocol === 'file:') {
+          status = 'fallback';
+          console.info('[FM 19.82] 检测到 file:// 打开，端侧模型需通过 http://localhost 或 GitHub Pages 加载，当前使用预设树洞。');
+          return false;
+        }
+
+        loadPromise = (async () => {
+          status = 'loading';
+          try {
+            if (!transformersLib) {
+              transformersLib = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3');
+            }
+            if (transformersLib.env) {
+              const isLocal = MODEL_ID.startsWith('./') || MODEL_ID.startsWith('/');
+              transformersLib.env.useBrowserCache = true;
+              transformersLib.env.allowLocalModels = isLocal;
+              transformersLib.env.allowRemoteModels = !isLocal;
+            }
+
+            const device = await detectDevice();
+            backendName = device.toUpperCase();
+
+            try {
+              generator = await transformersLib.pipeline('text-generation', MODEL_ID, {
+                dtype: MODEL_DTYPE,
+                device
+              });
+            } catch (primaryErr) {
+              if (device === 'webgpu') {
+                backendName = 'WASM';
+                generator = await transformersLib.pipeline('text-generation', MODEL_ID, {
+                  dtype: MODEL_DTYPE,
+                  device: 'wasm'
+                });
+              } else {
+                throw primaryErr;
+              }
+            }
+
+            status = 'ready';
+            console.info(`[FM 19.82] 端侧树洞模型已静默就绪 (${MODEL_ID} · ${backendName})`);
+            return true;
+          } catch (err) {
+            generator = null;
+            status = 'fallback';
+            console.warn('[FM 19.82] 端侧模型未就绪，已静默保持预设树洞模式:', err);
+            return false;
+          } finally {
+            loadPromise = null;
+          }
+        })();
+
+        return loadPromise;
+      }
+
+      async function generateReply({ userText, tape, hook, history, onToken }) {
+        if (!generator || status !== 'ready') return '';
+        activeAbort = false;
+
+        const messages = buildMessages({ userText, tape, hook, history });
+        let streamed = '';
+        let gotFirstToken = false;
+
+        const TextStreamer = transformersLib && transformersLib.TextStreamer;
+        let streamer = null;
+        if (TextStreamer && generator.tokenizer) {
+          streamer = new TextStreamer(generator.tokenizer, {
+            skip_prompt: true,
+            skip_special_tokens: true,
+            callback_function: (tokenText) => {
+              if (activeAbort) return;
+              gotFirstToken = true;
+              streamed += tokenText;
+              if (onToken) {
+                const preview = cleanReplyText(streamed);
+                if (preview) onToken(preview);
+              }
+            }
+          });
+        }
+
+        const genTask = generator(messages, {
+          max_new_tokens: MAX_NEW_TOKENS,
+          do_sample: true,
+          temperature: 0.75,
+          top_p: 0.9,
+          repetition_penalty: 1.18,
+          return_full_text: false,
+          streamer: streamer || undefined
+        });
+
+        const timeoutMs = backendName === 'WEBGPU' ? 12000 : 25000;
+        const timeoutTask = new Promise((_, reject) => {
+          setTimeout(() => {
+            if (!gotFirstToken) reject(new Error('FIRST_TOKEN_TIMEOUT'));
+          }, timeoutMs);
+        });
+
+        const output = await Promise.race([genTask, timeoutTask]);
+        if (activeAbort) return '';
+
+        let finalRaw = streamed;
+        if (!finalRaw && Array.isArray(output) && output[0]) {
+          const gen = output[0].generated_text;
+          if (typeof gen === 'string') {
+            finalRaw = gen;
+          } else if (Array.isArray(gen) && gen.length) {
+            const last = gen[gen.length - 1];
+            finalRaw = (last && last.content) || '';
+          }
+        }
+        return cleanReplyText(finalRaw);
+      }
+
+      root.TreeholeAI = {
+        ensureLoaded,
+        generateReply,
+        abortCurrent() { activeAbort = true; },
+        isReady() { return status === 'ready' && !!generator; },
+        getStatus() { return { status, backend: backendName, modelId: MODEL_ID }; }
+      };
+    })(window);
   </script>
 </body>
 </html>
