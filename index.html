@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>FM 19.82 · 树洞电台</title>
+  <pre id="debugPanel" style="display:none"></pre>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
   /* ==== 32和弦 MD 乐谱编译器 + Web Audio 播放引擎（单文件，无依赖） ==== */
@@ -740,6 +741,31 @@
       box-shadow: none;
     }
 
+    /* 推理微演出：麦克风红灯 + 监听电平条 */
+    #micLight { opacity: .55; }
+    #micLight.thinking { animation: micBlink .62s infinite steps(2); }
+    @keyframes micBlink { 0% { opacity: .35; } 100% { opacity: 1; } }
+    #studioLevel rect { opacity: .22; }
+    #studioLevel.thinking rect { animation: lvlBlink .46s infinite steps(2); }
+    #studioLevel.thinking rect:nth-child(2) { animation-delay: .11s; }
+    #studioLevel.thinking rect:nth-child(3) { animation-delay: .22s; }
+    #studioLevel.thinking rect:nth-child(4) { animation-delay: .33s; }
+    @keyframes lvlBlink { 0% { opacity: .2; } 100% { opacity: 1; } }
+    /* 翻面微动效 */
+    .cassette-body.flipping { animation: flipSide 1.15s ease-in-out; }
+    @keyframes flipSide {
+      0% { transform: translateY(0) rotate(0deg); }
+      28% { transform: translateY(-4px) rotate(-1.4deg); }
+      58% { transform: translateY(1px) rotate(0.7deg); }
+      100% { transform: translateY(0) rotate(0deg); }
+    }
+    /* ?debug=1 诊断条 */
+    #debugPanel {
+      position: fixed; left: 8px; bottom: 8px; z-index: 9999;
+      font-family: ui-monospace, Menlo, monospace; font-size: 10px; line-height: 1.5;
+      color: #9ef7c4; background: rgba(6, 10, 14, .82); border: 1px solid rgba(158,247,196,.25);
+      padding: 6px 9px; border-radius: 6px; pointer-events: none; white-space: pre;
+    }
     .studio-banner-svg {
       width: 100%;
       height: 100%;
@@ -863,6 +889,14 @@
         <span class="w-2.5 h-2.5 rounded-full bg-[#ff595e] inline-block on-air-dot shrink-0"></span>
         <span style="color: var(--accent-amber);" class="font-pixel text-[10px] sm:text-[11px] tracking-tight truncate">FM 19.82</span>
         <span style="color: var(--text-sub);" class="text-xs truncate">· 树洞电台</span>
+        <button
+          type="button"
+          id="ambienceBtn"
+          onclick="cycleAmbience()"
+          class="text-[13px] leading-none px-1 shrink-0 opacity-70 hover:opacity-100 transition-opacity"
+          title="环境音：关（点击切换）"
+          aria-label="环境音：关"
+        >🔇</button>
       </div>
 
       <div class="flex items-center gap-1.5 shrink-0">
@@ -959,7 +993,7 @@
         <rect x="172" y="46" width="2" height="16" fill="#8d99ae" />
         <rect x="166" y="42" width="8" height="2" fill="#8d99ae" />
         <rect x="161" y="39" width="6" height="6" fill="#2b2d42" />
-        <rect x="162" y="40" width="4" height="4" fill="#ef233c" />
+        <rect id="micLight" x="162" y="40" width="4" height="4" fill="#ef233c" />
 
         <!-- 经典橙色橘子汽水罐 + 叠放卡带 + 监听音箱 -->
         <rect x="188" y="53" width="6" height="9" fill="#ff7b00" />
@@ -982,6 +1016,12 @@
         <rect x="265" y="45" width="5" height="5" fill="#bfc0c0" />
         <rect x="273" y="45" width="5" height="5" fill="#bfc0c0" />
         <rect x="265" y="54" width="19" height="3" fill="#1b1e29" />
+        <g id="studioLevel">
+          <rect x="266" y="54" width="3" height="3" fill="#7ce8b5" />
+          <rect x="271" y="54" width="3" height="3" fill="#7ce8b5" />
+          <rect x="276" y="54" width="3" height="3" fill="#ffae52" />
+          <rect x="281" y="54" width="3" height="3" fill="#ff7575" />
+        </g>
       </svg>
 
       <!-- 右上角怀旧标签 -->
@@ -1189,6 +1229,11 @@
           <button
             type="button"
             onclick="switchPrevNextTape(-1)"
+            onmousedown="rewindHoldStart()"
+            onmouseup="rewindHoldEnd()"
+            onmouseleave="rewindHoldEnd()"
+            ontouchstart="rewindHoldStart()"
+            ontouchend="rewindHoldEnd()"
             style="background-color: var(--bg-walkman-face); color: var(--text-main);"
             class="pixel-btn py-2 text-xs font-bold flex items-center justify-center cursor-pointer"
             title="上一盘磁带"
@@ -1961,7 +2006,10 @@
       chatHistory: [],
       hookCursor: {},
       lastHostReply: '',
-      activeRequestId: 0
+      activeRequestId: 0,
+      rewindHold: false,
+      rewindTempo0: 0,
+      rewindVoice: null
     };
 
     // =========================================================================
@@ -2210,6 +2258,100 @@
         updateWalkmanVisuals();
       }
       renderTapeShelf();
+    }
+
+    // ---- 物理卡带手感：长按 ◀◀ 触发倒带（提速 + 尖锐啸叫），松手恢复 ----
+    function rewindHoldStart() {
+      const eng = musicEngine;
+      if (!eng || !eng.ctx || state.rewindHold) return;
+      state.rewindHold = true;
+      try {
+        const c = eng.ctx;
+        state.rewindTempo0 = eng.tempo;
+        eng.setTempo(Math.min(260, Math.round(eng.tempo * 2.6)));   // 拉高播放速度
+        const g = c.createGain();
+        g.gain.value = 0;
+        const bp = c.createBiquadFilter();
+        bp.type = 'bandpass'; bp.frequency.value = 2800; bp.Q.value = 7;
+        const osc = c.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.value = 2100;
+        const lfo = c.createOscillator();
+        const lg = c.createGain();
+        lfo.type = 'square'; lfo.frequency.value = 16;    // 磁带卷盘的规律拍频
+        lg.gain.value = 420;
+        lfo.connect(lg); lg.connect(osc.frequency);
+        osc.connect(bp); bp.connect(g); g.connect(c.destination);
+        osc.start(); lfo.start();
+        g.gain.linearRampToValueAtTime(0.055, c.currentTime + 0.05);
+        state.rewindVoice = { osc, lfo, g };
+        // 原声压低，让啸叫占主导
+        if (eng.master) eng.master.gain.value = 0.2;
+      } catch (e) { /* 倒带效果失败不影响主流程 */ }
+    }
+
+    function rewindHoldEnd() {
+      if (!state.rewindHold) return;
+      state.rewindHold = false;
+      const eng = musicEngine;
+      try {
+        if (state.rewindVoice) {
+          const v = state.rewindVoice;
+          v.g.gain.cancelScheduledValues(eng.ctx.currentTime);
+          v.g.gain.setValueAtTime(v.g.gain.value, eng.ctx.currentTime);
+          v.g.gain.linearRampToValueAtTime(0, eng.ctx.currentTime + 0.08);
+          setTimeout(() => { try { v.osc.stop(); v.lfo.stop(); v.g.disconnect(); } catch (e) {} }, 140);
+          state.rewindVoice = null;
+        }
+        if (eng) {
+          if (state.rewindTempo0) eng.setTempo(state.rewindTempo0);
+          if (eng.master) eng.master.gain.value = 0.78;
+        }
+      } catch (e) {}
+    }
+
+    // ---- A/B 面翻面微动效（节点 C 播完时）----
+    function flashFlip() {
+      const body = document.getElementById('cassetteBody');
+      if (!body) return;
+      body.classList.remove('flipping');
+      void body.offsetWidth;
+      body.classList.add('flipping');
+      setTimeout(() => body.classList.remove('flipping'), 1200);
+    }
+
+    // ---- 环境音切换 ----
+    function cycleAmbience() {
+      if (!window.Ambience) return;
+      const m = window.Ambience.cycle();
+      console.info('[FM 19.82]', window.Ambience.label());
+      return m;
+    }
+
+    // ---- ?debug=1 隐藏式诊断面板 ----
+    function initDebugPanel() {
+      const on = /(\?|&)debug=1/.test(location.search);
+      const el = document.getElementById('debugPanel');
+      if (!el) return;
+      if (!on) { el.style.display = 'none'; return; }
+      el.style.display = 'block';
+      setInterval(() => {
+        const st = window.TreeholeAI ? window.TreeholeAI.getStatus() : { status: 'n/a' };
+        const d = (window.TreeholeAI && window.TreeholeAI._diag) || {};
+        const hits = (d.guardHits || []).map(h => `${h.file}:${h.why}${(h.jaccard != null ? '(' + Math.round(h.jaccard * 100) + '%)' : '')}`);
+        el.textContent =
+          'channel  ' + (st.channel || '-') + '   status ' + (st.status || '-') + '   backend ' + (st.backend || '-') + '\n' +
+          'first    ' + (st.firstTokenMs != null ? st.firstTokenMs + ' ms' : '-') + '   degraded ' + (st.degraded || '-') + '\n' +
+          'guard    ' + (hits.length ? hits.join('  ') : '无拦截');
+      }, 500);
+    }
+
+    // ---- 推理微演出：Worker 在算的时候，麦克风红灯微闪、电平条轻跳 ----
+    function setStudioThinking(on) {
+      const mic = document.getElementById('micLight');
+      const lvl = document.getElementById('studioLevel');
+      if (mic) mic.classList.toggle('thinking', !!on);
+      if (lvl) lvl.classList.toggle('thinking', !!on);
     }
 
     function togglePlayStop() {
@@ -2974,6 +3116,8 @@
 
     window.onload = function () {
       bindInputGuard();
+      if (window.Ambience) window.Ambience.init();
+      initDebugPanel();
       updateWalkmanVisuals();
       renderTapeShelf();
       playOpeningBroadcast();
@@ -3019,6 +3163,8 @@
       let relayTimer = null;
       let relayHandler = null;       // 由页面注入，用来把阿喵的话显示到聊天流
       const pending = new Map();
+      // 诊断（?debug=1 面板用）
+      const diag = { firstTokenMs: null, guardHits: [], lastRequest: null, degraded: null };
 
       // ---- 公屏共享记忆池：最近 6 条，带角色标签 ----
       const publicScreen = [];
@@ -3074,7 +3220,7 @@
        */
       function guardCheck(text, tape) {
         const t = String(text || '').trim();
-        if (!t) return { ok: false, why: '空' };
+        if (!t) return { ok: false, why: '空', jaccard: 0 };
         if (!/[一-鿿]/.test(t)) return { ok: false, why: '非中文' };
         if (t.length < 8) return { ok: false, why: '太短' };
         if (t.length > 60) return { ok: false, why: '太长' };
@@ -3089,10 +3235,13 @@
         // 复读机检测：和最近 2 条公屏消息比
         const g = bigrams(t);
         const prevs = publicScreen.filter((m) => m.role !== 'listener').slice(-2);
+        let maxJ = 0;
         for (const p of prevs) {
-          if (jaccard(g, bigrams(p.text)) > 0.55) return { ok: false, why: '复读' };
+          const j = jaccard(g, bigrams(p.text));
+          if (j > maxJ) maxJ = j;
+          if (j > 0.55) return { ok: false, why: '复读', jaccard: j };
         }
-        return { ok: true };
+        return { ok: true, jaccard: maxJ };
       }
 
       function cleanReplyText(raw) {
@@ -3281,19 +3430,25 @@
             const p = pending.get(m.id);
             if (!p) return;
             p.buf += m.text;
+            if (diag.firstTokenMs == null && p.t0) {
+              diag.firstTokenMs = Math.round(performance.now() - p.t0);
+            }
             const preview = cleanReplyText(p.buf);
             if (!preview) return;
             if (BAD_REPLY.test(preview)) { p.bad = true; return; }
             if (p.onToken) p.onToken(preview);
           } else if (m.type === 'done') {
             const p = pending.get(m.id);
+            if (typeof root.setStudioThinking === 'function') root.setStudioThinking(false);
             if (!p) return;
             pending.delete(m.id);
             const txt = cleanReplyText(m.text) || cleanReplyText(p.buf);
             const g = guardCheck(txt, p.tape);
+            if (!g.ok) diag.guardHits.push({ file: (p.tape && p.tape.title) || '?', why: g.why, jaccard: g.jaccard });
             p.resolve(g.ok ? txt : (p.fallback || pickFallback(p.persona)));
           } else if (m.type === 'error') {
             const p = pending.get(m.id);
+            if (typeof root.setStudioThinking === 'function') root.setStudioThinking(false);
             if (p) { pending.delete(m.id); p.resolve(p.fallback || pickFallback(p.persona)); }
             console.warn('[FM 19.82] 推理失败:', m.message);
           }
@@ -3330,9 +3485,11 @@
             buf: '',
             tape: payload.tape,
             persona: payload.persona,
-            fallback: payload.fallback
+            fallback: payload.fallback,
+            t0: performance.now()
           });
           try {
+            if (typeof root.setStudioThinking === 'function') root.setStudioThinking(true);
             if (root.TreeholeAI && typeof root.TreeholeAI._capture === 'function') {
               try { root.TreeholeAI._capture(JSON.stringify(payload.messages)); } catch (e) {}
             }
@@ -3405,6 +3562,16 @@
         }
         loadPromise = (async () => {
           status = 'loading';
+          // 低端设备熔断：内存 < 4GB 只起小模型，避免 OOM / 音乐卡顿
+          const mem = typeof navigator !== 'undefined' ? navigator.deviceMemory : undefined;
+          if (typeof mem === 'number' && mem < 4) {
+            diag.degraded = 'deviceMemory=' + mem + '，只加载小模型';
+            console.warn('[FM 19.82] 设备内存偏低（' + mem + 'GB），降级为单模型模式');
+            const small = spawnWorker('small');
+            await small.promise;
+            status = small.ready ? 'ready' : 'fallback';
+            return status === 'ready';
+          }
           // 两个模型**并行**加载：大模型 76MB 是瓶颈，必须一开始就下，
           // 不能等小模型完了再开始（大模型就绪前，页面走预设树洞回复）
           const main = spawnWorker('main');
@@ -3481,8 +3648,21 @@
           return off;
         }
 
-        // 4. 主模型还没好 → 主播先走预设树洞（页面那边会兜底），阿喵可以先暖场
+        // 4. 主模型还没好
         if (!pool.main || !pool.main.ready) {
+          // 降级：只有小模型 → 阿喵应答（单模型模式）
+          if (pool.small && pool.small.ready) {
+            const small = await cohostReply({
+              hostLine: '', tape, invite: true, spoilerSafe: !!spoilerSafe,
+              fallbackPool: (COHOST.fallbacks || [])
+            });
+            if (small) {
+              pushPublic('cohost', COHOST.name, small);
+              scheduleRelay(small, tape);
+              return small;
+            }
+          }
+          // 什么都没有 → 主播先走预设树洞（页面那边会兜底）
           scheduleRelay('', tape);
           return '';
         }
@@ -3527,15 +3707,22 @@
         isReady() { return status === 'ready' && !!(pool.main && pool.main.ready); },
         isCohostReady() { return !!(pool.small && pool.small.ready); },
         getStatus() {
+          const host = !!(pool.main && pool.main.ready);
+          const cohost = !!(pool.small && pool.small.ready);
           return {
             status,
             backend: backendName,
-            host: !!(pool.main && pool.main.ready),
-            cohost: !!(pool.small && pool.small.ready),
+            host,
+            cohost,
+            channel: host ? 'main' : (cohost ? 'small' : 'fallback'),
+            degraded: diag.degraded,
+            firstTokenMs: diag.firstTokenMs,
+            guardHits: diag.guardHits.slice(-5),
             turnsLeft: autoTurnsLeft,
             screen: publicScreen.length
           };
         },
+        _diag: diag,
         // 测试用
         _guard: guardCheck,
         _publicScreen: publicScreen,
@@ -3563,5 +3750,6 @@
     })(window);
   </script>
   <script src="studio.js"></script>
+  <script src="ambience.js"></script>
 </body>
 </html>

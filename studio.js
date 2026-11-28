@@ -177,6 +177,8 @@
     // 阿喵先提醒带子转到头（固定台词池，比小模型现生成稳）
     const tip = pickFrom(poolOf('nodeC', 'cohost', tape));
     say('cohost', tip || '哎，这盘带子转到头了。');
+    // A/B 面翻面微动效
+    if (typeof root.flashFlip === 'function') root.flashFlip();
     await sleep(WIN.GAP_C);
     if (inputBusy() || st.silentMode) return;
     say('host', pickFrom(poolOf('nodeC', 'host', tape)) || '要不要再抽一盘？卡带架里还压着不少老货。');
