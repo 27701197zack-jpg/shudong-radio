@@ -1066,6 +1066,14 @@
 
           <button
             type="button"
+            onclick="openShareModal()"
+            title="把这盘带子寄给想念的人"
+            style="background-color: var(--bg-walkman-face); color: var(--accent-mint);"
+            class="pixel-btn px-2 py-1 text-[10px] shrink-0 cursor-pointer"
+          >📼 送出这盘带子</button>
+
+          <button
+            type="button"
             onclick="switchToReplyMode()"
             style="background-color: var(--accent-cyan); color: #0b1921;"
             class="pixel-btn px-3 py-1 text-xs font-bold flex items-center gap-1.5 shrink-0 cursor-pointer"
@@ -1982,11 +1990,10 @@
       });
       renderTapeShelf();
     }
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', () => setTimeout(precompileAll, 0));
-    } else {
-      setTimeout(precompileAll, 0);
-    }
+    // 本段脚本位于 body 末尾，DOM 早已解析完毕，直接跑。
+    // 不用 DOMContentLoaded —— 那个事件会被 defer 的 tailwind CDN 拖住，
+    // 导致卡带架迟迟不渲染。
+    setTimeout(precompileAll, 0);
 
     const state = {
       selectedTape: ACTIVE_TAPES[0],
@@ -3186,6 +3193,8 @@
     window.onload = function () {
       bindInputGuard();
       if (window.Memory) window.Memory.visit();
+      // 收到漂流磁带链接 → 自动装带 + 阿猫念白
+      if (window.Share) window.Share.handleHash();
       if (window.Ambience) window.Ambience.init();
       initDebugPanel();
       updateWalkmanVisuals();
@@ -3821,17 +3830,14 @@
       // 页面那边虽然也有一次 ensureLoaded()，但它写在 300ms 定时器里，
       // 而本模块脚本在 body 最末尾 —— CDN 慢的时候脚本还没执行完，
       // 页面的那次调用会被 `if (window.TreeholeAI)` 挡掉，模型就永远不加载。
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', function () {
-          root.TreeholeAI.ensureLoaded();
-        });
-      } else {
-        root.TreeholeAI.ensureLoaded();
-      }
+      // 同上：不挂 DOMContentLoaded，避免被 tailwind CDN 拖住
+      root.TreeholeAI.ensureLoaded();
     })(window);
   </script>
   <script src="studio.js"></script>
   <script src="ambience.js"></script>
   <script src="memory.js"></script>
+  <script src="phase3-config.js"></script>
+  <script src="share.js"></script>
 </body>
 </html>
