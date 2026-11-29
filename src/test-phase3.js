@@ -4,6 +4,12 @@
   const log = (ok, n, x) => out.push((ok ? 'PASS' : 'FAIL') + ' | ' + n + (x ? ' | ' + x : ''));
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   for (let i = 0; i < 200 && typeof window.Share === 'undefined'; i++) await sleep(150);
+  // 等页面脚本全部就绪（线上 CDN 慢时脚本是逐个执行的）
+  for (let i = 0; i < 400; i++) {
+    if (window.Ambience && window.Memory && window.Share && window.Studio &&
+        typeof getTimeSlot === 'function' && typeof insertAndPlaySelectedTape === 'function') break;
+    await sleep(150);
+  }
   const S = window.Share;
 
   // ---- 1. Base64 中文编解码 ----
