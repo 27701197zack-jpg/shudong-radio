@@ -131,26 +131,36 @@
         const from = m.querySelector('#shareFrom');
         log(from && from.getAttribute('maxlength') === '10', '署名框上限 10 字');
         // 点「存成纪念卡」→ 弹窗内应直接渲染出预览图（先 SVG 秒出，再换 PNG）
-        // 包裹 buildSouvenirSvg 记录调用：SVG→PNG 很快，靠 sleep 抢时间不可靠
-        let svgCalled = 0, svgLen = 0;
-        const origBuild = window.SouvenirCard.buildSouvenirSvg;
-        window.SouvenirCard.buildSouvenirSvg = function (o) {
-          svgCalled++;
-          const r = origBuild.apply(this, arguments);
-          svgLen = String(r || '').length;
-          return r;
-        };
+        // 包裹 renderPreview 记录调用（它内部调私有 buildSouvenirSvg，包导出的那个拦不到）
+        let svgCalled = 0, origRP = null;
+        // 防御：极端情况下某个脚本没加载成功，这里不能直接把整个弹窗用例带崩
+        const SC = window.SouvenirCard;
+        if (!SC) {
+          log(false, 'SouvenirCard 脚本已加载', 'window.SouvenirCard 未定义');
+        } else {
+          origRP = SC.renderPreview;
+          SC.renderPreview = function () {
+            svgCalled++;
+            return origRP.apply(this, arguments);
+          };
+        }
         const cardBtn = m.querySelector('#shareCardBtn');
         cardBtn.click();
         await sleep(50);
         const stage = m.querySelector('#sharePreview');
         log(!!stage && stage.style.display !== 'none', '弹窗内出现纪念卡预览容器');
-        log(svgCalled > 0 && svgLen > 500, '内联 SVG 秒出（不走字体加载，直接拼字符串）',
-            'buildSouvenirSvg 调用 ' + svgCalled + ' 次，长度 ' + svgLen);
-        window.SouvenirCard.buildSouvenirSvg = origBuild;
-        // 等 PNG 换上来
-        for (let i = 0; i < 60 && !(stage && stage.querySelector('#sharePreviewImg')); i++) await sleep(200);
-        const pv = stage && stage.querySelector('#sharePreviewImg');
+        log(svgCalled > 0, '内联 SVG 秒出（不走字体加载，直接拼字符串）',
+            'renderPreview 调用 ' + svgCalled + ' 次');
+        if (SC) SC.renderPreview = origRP;
+        // 等 PNG 换上来（新版用 id="souvenirPreview"，兼容旧的 sharePreviewImg）
+        for (let i = 0; i < 60; i++) {
+          if (stage && (stage.querySelector('#souvenirPreview') || stage.querySelector('#sharePreviewImg'))) break;
+          await sleep(200);
+        }
+        const pv = stage && (stage.querySelector('#souvenirPreview') || stage.querySelector('#sharePreviewImg'));
+        // SVG 原文从缓存状态里取（renderPreview 会把它存进 cachedState.svg）
+        const cs0 = (SC && SC.getCachedState) ? SC.getCachedState() : null;
+        const svgRaw = (cs0 && cs0.svg) || '';
         log(!!pv, '预览图已换成 PNG');
         log(!!pv && pv.naturalWidth === 720 && pv.naturalHeight === 1080,
             '预览图尺寸 720×1080', pv ? (pv.naturalWidth + '×' + pv.naturalHeight) : '无预览图');
@@ -178,6 +188,27 @@
           try { copyBtn2.click(); await sleep(800); log(true, '点「下载并复制」不报错'); }
           catch (e) { log(false, '点「下载并复制」', e.message); }
         }
+
+        // ── 二维码（Gemini 像素风方案）──────────────────────────────
+        log(typeof window.qrcode === 'function' && typeof SC === 'object',
+            '二维码库 qrcode 与 SouvenirCard 都就位',
+            'qrcode=' + typeof window.qrcode);
+        log(/id="souvenirQr"/.test(svgRaw), '纪念卡 SVG 里有 souvenirQr 图层');
+        log(/data-url="[^"]*#tape=\d+/.test(svgRaw), '二维码内容是 #tape=磁带号（不塞留言）',
+            (svgRaw.match(/data-url="[^"]*"/) || ['-'])[0]);
+        log(!/data-url="[^"]*(note|from)=/.test(svgRaw), '二维码里没有留言/署名（不泄露明文）');
+        const qrRectCount = (svgRaw.match(/<rect/g) || []).length;
+        log(qrRectCount > 100, '二维码点阵已画出（rect > 100）', 'rect 总数 ' + qrRectCount);
+        // 图层顺序：#souvenirQr 必须在暗角 vignette 之上，否则会被压灰扫不出来
+        const iQr = svgRaw.indexOf('id="souvenirQr"');
+        const iVig = svgRaw.indexOf('url(#vignette)');
+        log(iQr > 0 && iVig > 0 && iQr > iVig,
+            '#souvenirQr 位于暗角 vignette 之上（不会被压灰）',
+            'qr@' + iQr + ' vignette@' + iVig);
+        // PNG Blob 缓存
+        const cs = (SC && SC.getCachedState) ? SC.getCachedState() : null;
+        log(!!cs && !!cs.pngBlob, 'SouvenirCard 已缓存 PNG Blob（点按钮时不用再异步渲染）',
+            cs ? ('blob=' + (cs.pngBlob ? cs.pngBlob.size + 'B' : 'null')) : '无状态');
 
         // PNG 像素不能全是纯色 / 全透明
         if (pv) {

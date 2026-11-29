@@ -268,6 +268,38 @@
     return hit;
   }
 
+  /**
+   * 记忆加权（把 memory.js 已经存的数据真正用起来）：
+   *   1. 常听维度加权 —— 听众常听的维度出题更多
+   *   2. 青春期区间加权 —— 出生年 +10 ~ +25 岁发行的歌（那正好是他听歌的年纪）
+   */
+  function memoryWeights() {
+    const out = { dims: {}, birthYear: null };
+    const M = root.Memory;
+    if (!M) return out;
+    try {
+      const mem = M.get();
+      out.dims = mem.dims || {};
+      out.birthYear = mem.birthYear || null;
+    } catch (e) {}
+    return out;
+  }
+
+  function memoryScore(tape, mw) {
+    let s = 0;
+    // 常听维度：次数越多加权越高（上限 3 分）
+    String((tape && tape.dimension) || '').split('·').filter(Boolean).forEach((dim) => {
+      const n = mw.dims[dim] || 0;
+      if (n > 0) s += Math.min(3, 0.8 + n * 0.4);
+    });
+    // 青春期区间：轻量加权 +0.35
+    if (mw.birthYear && tape && tape.year) {
+      const age = tape.year - mw.birthYear;
+      if (age >= 10 && age <= 25) s += 0.35;
+    }
+    return s;
+  }
+
   /** 给每一盘磁带按维度打分 */
   function scoreTape(tape, intents) {
     if (!intents.length) return 0;
@@ -297,16 +329,32 @@
 
     // ② 按意图 → 维度打分（多意图加权，不是第一个命中就定）
     const intents = matchIntents(text);
+    const mw = memoryWeights();
     let pool = lib;
     if (intents.length) {
+      // 有明确意图：只在命中维度的歌里排，记忆权重只做微调
       const scored = lib
-        .map(t => ({ t, s: scoreTape(t, intents) }))
-        .filter(x => x.s > 0)
-        .sort((a, b) => b.s - a.s);
+        .map(t => ({ t, si: scoreTape(t, intents), sm: memoryScore(t, mw) }))
+        .filter(x => x.si > 0)
+        .sort((a, b) => (b.si + b.sm) - (a.si + a.sm));
       if (scored.length) {
-        const top = scored[0].s;
+        const top = scored[0].si + scored[0].sm;
         // 同分的一起进池，避免选歌太死板
-        pool = scored.filter(x => x.s >= top - 1).map(x => x.t);
+        pool = scored.filter(x => (x.si + x.sm) >= top - 0.8).map(x => x.t);
+      }
+    } else {
+      // 没有明确意图：靠记忆档案挑（常听维度 + 青春期）
+      // 注意阈值：不能用「top - 0.8」这种宽阈值 —— 青春期只加 0.35 分，
+      // 宽阈值会把全部 58 首都放进池子，权重等于白加。必须用窄阈值。
+      const scored = lib
+        .map(t => ({ t, s: memoryScore(t, mw) }))
+        .sort((a, b) => b.s - a.s);
+      const top = scored[0].s;
+      if (top > 0) {
+        const near = scored.filter(x => x.s >= top - 0.3);
+        pool = near.length ? near.map(x => x.t) : lib;
+      } else {
+        pool = lib;   // 没有任何记忆 → 全库随机
       }
     }
 

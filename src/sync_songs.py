@@ -63,7 +63,8 @@ def build_block(songs, songs_dir):
             f"      clue: {json.dumps(m['clue'], ensure_ascii=False)}, answer: {json.dumps(m['answer'], ensure_ascii=False)}, hint: {json.dumps(m.get('hint',''), ensure_ascii=False)},\n"
             f"      keywords: {json.dumps(m.get('keywords',[]), ensure_ascii=False)}, hooks: {json.dumps(m.get('hooks',[]), ensure_ascii=False)},\n"
             f"      bubble: {json.dumps(m.get('bubble',''), ensure_ascii=False)}, ageHook: {json.dumps(m.get('age_hook',{}), ensure_ascii=False)},\n"
-            f"      dimension: {json.dumps(DIMS.get(f,''), ensure_ascii=False)},\n"
+            f"      dimension: {json.dumps(DIMS.get(f,{}).get('dimension',''), ensure_ascii=False)},"
+            f" year: {DIMS.get(f,{}).get('year', 0)},\n"
             f"      md: {json.dumps(md, ensure_ascii=False)}\n"
             "    }"
         )

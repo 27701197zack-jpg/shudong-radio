@@ -4,8 +4,10 @@ const fs = require('fs');
 const path = require('path');
 
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const PROFILE = '/tmp/cdp-profile-radio';
-const PORT = 9333;
+// 每轮用独立的 profile 目录和端口 —— 固定端口会在上一轮 Chrome 没退干净时撞车，
+// 导致「测试根本没跑起来」却看不出原因（0 PASS / 0 FAIL）。
+const PROFILE = '/tmp/cdp-profile-radio-' + process.pid;
+const PORT = 9400 + (process.pid % 400);
 
 const target = process.argv[2];
 const waitMs = Number(process.argv[3] || 6000);

@@ -180,6 +180,55 @@
         ctx.length > 0 ? ('上下文 ' + ctx.length + ' 字' + (ctx.includes('海阔天空') ? '｜含歌名！' : ctx.includes('Beyond') ? '｜含艺人！' : '｜无歌名/艺人 ✓')) : '未捕获到上下文');
   }
 
+  // 2.5 记忆档案接进选歌器：常听维度 + 出生年代的青春期区间
+  {
+    const M = window.Memory;
+    if (!M || !M.get || !M.noteTape || !M.setBirthYear || !M.reset) {
+      log(false, '记忆档案接进选歌器', 'Memory API 不可用');
+    } else {
+      const orig = JSON.parse(JSON.stringify(M.get()));
+      try {
+        // 只留一首「恋人·朋友」和一首都不是的，当作对照
+        const lib = (typeof TAPE_LIBRARY !== 'undefined' ? TAPE_LIBRARY : []);
+        // dims 记的是维度首段（noteTape 按 '·' 切第一段），挑一个冷门的首段做对照
+        const dimKey = '自我';
+        const target = lib.find(t => t && String(t.dimension || '').split('·').includes(dimKey));
+        const ctrl = lib.find(t => t && !String(t.dimension || '').split('·').includes(dimKey));
+        if (!target || !ctrl) {
+          log(false, '记忆档案接进选歌器', '曲库里找不到对照磁带');
+        } else {
+          // ① 常听维度加权（走真实路径：noteTape 会把 dims[维度首段] 累加）
+          M.reset();
+          for (let i = 0; i < 6; i++) M.noteTape(target);
+          let hitDim = 0, n = 0;
+          for (let i = 0; i < 12; i++) {
+            const pk = ST().pickTape('随便放一首吧');
+            n++;
+            if (pk && String(pk.dimension || '').split('·').includes(dimKey)) hitDim++;
+          }
+          log(hitDim === n, '记忆加权：常听维度被优先选中',
+              '「' + dimKey + '」' + hitDim + '/' + n + ' 次命中（目标 #' + target.no + '，对照 #' + ctrl.no + '）');
+
+          // ② 青春期加权：给一个只可能落在窗口内的年份
+          const by = target.year ? (target.year - 18) : 1975;
+          M.reset();
+          M.setBirthYear(by);
+          let hitAge = 0;
+          for (let i = 0; i < 12; i++) {
+            const pk = ST().pickTape('随便放一首吧');
+            if (pk && pk.year && (pk.year - by) >= 10 && (pk.year - by) <= 25) hitAge++;
+          }
+          log(hitAge >= 10, '记忆加权：青春期区间（出生年+10~+25）被优先选中',
+              '命中 ' + hitAge + '/12 次（出生年 ' + by + '）');
+        }
+      } catch (e) {
+        log(false, '记忆档案接进选歌器', e.message);
+      } finally {
+        try { M.set(orig); } catch (e) {}
+      }
+    }
+  }
+
   // 3. 「帮我挑一首打气的歌」→ 选歌 + 完整跑完演出
   {
     const picked = ST().pickTape('帮我挑一首打气的歌');

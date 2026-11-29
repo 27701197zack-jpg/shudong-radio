@@ -207,81 +207,56 @@
     let cachedBlob = null;
 
     copyBtn.addEventListener('click', async () => {
-      if (!cachedBlob) { tipEl.textContent = '还没出图，先点「存成纪念卡」。'; return; }
-      // 下载
+      if (!window.SouvenirCard || !window.SouvenirCard.downloadAndCopyPng) {
+        tipEl.textContent = '还没出图，先点「存成纪念卡」。';
+        return;
+      }
       try {
-        const url = URL.createObjectURL(cachedBlob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'fm1982-tape-' + t.no + '.png';
-        document.body.appendChild(a); a.click(); document.body.removeChild(a);
-        setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 5000);
-      } catch (e) { /* 下载失败不阻塞复制 */ }
-      // 复制到剪贴板（图片剪贴板很多浏览器不支持，失败就降级提示）
-      try {
-        if (navigator.clipboard && navigator.clipboard.write && typeof ClipboardItem !== 'undefined') {
-          await navigator.clipboard.write([new ClipboardItem({ 'image/png': cachedBlob })]);
-          tipEl.textContent = '已下载并复制，去微信直接粘贴';
-          return;
-        }
-      } catch (e) { /* 微信内置浏览器等不支持图片剪贴板 */ }
-      tipEl.textContent = '已保存，或长按上方图片转发';
+        const res = await window.SouvenirCard.downloadAndCopyPng();
+        tipEl.textContent = (res && res.copied)
+          ? '已下载并复制，去微信直接粘贴'
+          : '已保存，或长按上方图片转发';
+      } catch (e) {
+        tipEl.textContent = '已保存，或长按上方图片转发';
+      }
     });
 
     shareBtn.addEventListener('click', async () => {
-      if (!cachedBlob) { tipEl.textContent = '还没出图，先点「存成纪念卡」。'; return; }
-      try {
-        const file = new File([cachedBlob], 'fm1982-tape-' + t.no + '.png', { type: 'image/png' });
-        await navigator.share({ files: [file], title: 'FM 19.82 · 树洞电台' });
-      } catch (e) { /* 用户取消分享 */ }
+      if (!window.SouvenirCard || !window.SouvenirCard.sharePng) {
+        tipEl.textContent = '还没出图，先点「存成纪念卡」。';
+        return;
+      }
+      try { await window.SouvenirCard.sharePng(); } catch (e) { /* 用户取消分享 */ }
     });
 
     wrap.querySelector('#shareCardBtn').addEventListener('click', async () => {
       const note = (noteEl.value || '').trim().slice(0, 30);
       const from = (fromEl.value || '').trim().slice(0, 10) || randomSender();
       tipEl.textContent = '正在生成纪念卡…';
+      const topicTitle = (typeof getTimeSlot === 'function' && root.PersonaConfig &&
+        root.PersonaConfig.timeSlots && root.PersonaConfig.timeSlots[getTimeSlot()])
+        ? root.PersonaConfig.timeSlots[getTimeSlot()].label : '';
 
-      // ① 优先用内联 SVG：0ms 出图，绝不白屏，也不依赖任何字体加载
-      let svgUrl = '';
-      if (window.SouvenirCard && typeof window.SouvenirCard.buildSouvenirSvg === 'function') {
+      // ① 优先用 Gemini 的内联 SVG 方案（含像素二维码）：0ms 秒出，绝不白屏
+      if (window.SouvenirCard && typeof window.SouvenirCard.renderPreview === 'function') {
         try {
-          const svg = window.SouvenirCard.buildSouvenirSvg({
-            no: t.no, clue: t.clue, bubble: t.bubble, note: note, from: from
-          });
           stage.style.display = 'block';
-          stage.innerHTML = svg.replace('<svg ', '<svg style="width:100%;height:auto;display:block;" ');
-          tipEl.textContent = '纪念卡已出图，正在准备 PNG…';
-          svgUrl = 'ok';
-        } catch (e) { console.warn('[FM 19.82] SVG 纪念卡失败', e); }
-      }
-
-      // ② 后台把 SVG 转成 PNG，手机/微信里可长按保存
-      if (svgUrl && window.SouvenirCard.svgToPngDataUrl) {
-        try {
-          const svg = window.SouvenirCard.buildSouvenirSvg({
-            no: t.no, clue: t.clue, bubble: t.bubble, note: note, from: from
+          await window.SouvenirCard.renderPreview(stage, {
+            no: t.no, clue: t.clue, bubble: t.bubble, note: note, from: from, topicTitle: topicTitle
           });
-          const pngUrl = await window.SouvenirCard.svgToPngDataUrl(svg);
-          stage.innerHTML = '<img id="sharePreviewImg" src="' + pngUrl +
-            '" alt="FM 19.82 纪念卡" style="width:100%;height:auto;display:block;"/>';
-          Share._lastCardUrl = pngUrl;
-          // 预缓存 PNG Blob：按钮点击时就不用再异步渲染，能保住用户手势授权
-          try { cachedBlob = await dataUrlToBlob(pngUrl); } catch (e) { cachedBlob = null; }
+          const st = window.SouvenirCard.getCachedState ? window.SouvenirCard.getCachedState() : null;
+          if (st && st.pngDataUrl) Share._lastCardUrl = st.pngDataUrl;
+          cachedBlob = (st && st.pngBlob) || null;
           actRow.style.display = 'flex';
-          if (canShareFiles(cachedBlob)) shareBtn.style.display = '';
-          // 顺带触发一次下载（桌面端）
-          try {
-            const a = document.createElement('a');
-            a.href = pngUrl;
-            a.download = 'fm1982-tape-' + t.no + '.png';
-            document.body.appendChild(a); a.click(); document.body.removeChild(a);
-          } catch (e) {}
+          if (window.SouvenirCard.canNativeShare && window.SouvenirCard.canNativeShare()) {
+            shareBtn.style.display = '';
+          }
           tipEl.textContent = '纪念卡已生成 · 手机上可长按图片保存';
           return;
-        } catch (e) { console.warn('[FM 19.82] SVG→PNG 失败，回退 Canvas', e); }
+        } catch (e) { console.warn('[FM 19.82] SVG 纪念卡失败，回退 Canvas', e); }
       }
 
-      // ③ 兜底：Canvas 版本
+      // ② 兜底：Canvas 版本（无二维码，但能出图）
       const url = await exportCard(t, note, from);
       if (!url) { tipEl.textContent = '纪念卡生成失败，换个浏览器再试试。'; return; }
       stage.style.display = 'block';
