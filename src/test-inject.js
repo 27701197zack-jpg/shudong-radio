@@ -173,6 +173,15 @@
   }
 
   // 用 DOMContentLoaded 而不是 load：页面引了 tailwind CDN，load 可能迟迟不来
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(run, 400));
-  else setTimeout(run, 400);
+  // 等页面尽量 load 完（load 迟到会触发开场白清空消息流），
+  // 但必须有上限 —— tailwind CDN 挂住时 load 永远不来，不能一直等。
+  const whenReady = (maxMs) => new Promise((res) => {
+    const t0 = Date.now();
+    const tick = () => {
+      if (document.readyState === 'complete' || Date.now() - t0 > maxMs) res();
+      else setTimeout(tick, 100);
+    };
+    tick();
+  });
+  whenReady(15000).then(() => setTimeout(run, 400));
 })();

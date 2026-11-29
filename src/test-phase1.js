@@ -7,7 +7,8 @@
   // 等页面脚本全部就绪（线上 CDN 慢时脚本是逐个执行的）
   for (let i = 0; i < 400; i++) {
     if (window.Ambience && window.Memory && window.Share && window.Studio &&
-        typeof getTimeSlot === 'function' && typeof insertAndPlaySelectedTape === 'function') break;
+        typeof getTimeSlot === 'function' && typeof insertAndPlaySelectedTape === 'function' &&
+        document.readyState === 'complete') break;
     await sleep(150);
   }
   // 先把磁带装上，让引擎跑起来
@@ -28,6 +29,8 @@
   // ---- 2. ?debug=1 诊断面板 ----
   {
     const el = document.getElementById('debugPanel');
+    // 面板在 window.onload 里初始化，等它真的显示出来（最多 10s）
+    for (let i = 0; i < 100 && el && el.style.display === 'none'; i++) await sleep(100);
     log(!!el && el.style.display !== 'none', '?debug=1 显示诊断面板',
         el ? ('display=' + el.style.display) : '没有面板');
     await sleep(1200);

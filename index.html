@@ -2331,6 +2331,13 @@
       setTimeout(() => body.classList.remove('flipping'), 1200);
     }
 
+    // ---- 分享弹窗入口（必须是全局：磁带面板的 onclick 直接调它）----
+    function openShareModal(tape) {
+      if (window.Share && typeof window.Share.openShareModal === 'function') {
+        window.Share.openShareModal(tape);
+      }
+    }
+
     // ---- 环境音切换 ----
     function cycleAmbience() {
       if (!window.Ambience) return;
@@ -3839,5 +3846,6 @@
   <script src="memory.js"></script>
   <script src="phase3-config.js"></script>
   <script src="share.js"></script>
+  <script src="souvenir-card.js"></script>
 </body>
 </html>

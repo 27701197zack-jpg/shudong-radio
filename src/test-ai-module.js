@@ -6,8 +6,12 @@
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const AI = () => window.TreeholeAI;
 
-  // 等 AI 模块脚本执行完（它在 body 最末尾，CDN 慢时会晚于本测试脚本）
-  for (let i = 0; i < 100 && !window.TreeholeAI; i++) await sleep(100);
+  // 等 AI 模块脚本执行完，并且页面已完全 load
+  // （load 迟到会触发 playOpeningBroadcast() 清空消息流，把漂流磁带的念白冲掉）
+  for (let i = 0; i < 300; i++) {
+    if (window.TreeholeAI && document.readyState === 'complete') break;
+    await sleep(100);
+  }
   if (!window.TreeholeAI) {
     out.push('FAIL | AI 模块未就绪（脚本没执行）');
     const d0 = document.createElement('pre'); d0.id = 'TESTOUT'; d0.textContent = out.join('\n'); document.body.appendChild(d0);
@@ -209,8 +213,10 @@
     const other = (TAPE_LIBRARY || []).find(t => t.no !== state.selectedTape.no);
     ST().performSwap(other);
     await sleep(400);                       // 演出进行中（0.5s 定位那一步附近）
-    const cards = document.querySelectorAll('#tapeShelfList button');
-    if (cards.length > 1) cards[0].click(); // 模拟用户手动点另一盘
+    const cards = [...document.querySelectorAll('#tapeShelfList button')];
+    // 必须点「不是目标盘」的那一张，否则点了目标盘也不会中止演出，断言会误判
+    const idx = cards.findIndex(c => (c.getAttribute('onclick') || '').indexOf("'" + other.no + "'") < 0);
+    if (cards.length) cards[idx >= 0 ? idx : 0].click(); // 模拟用户手动点另一盘
     await sleep(1600);
     const nowTape = state.selectedTape.no;
     log(nowTape !== other.no, '手势打断：演出中途点其他磁带能中止自动演出',

@@ -6,7 +6,8 @@
   // 等页面脚本就绪（tailwind CDN 慢的时候主脚本会被延迟）
   // 等页面脚本就绪：主脚本 + memory.js 都要到（线上 CDN 慢时脚本是逐个执行的）
   for (let i = 0; i < 300; i++) {
-    if (typeof getTimeSlot === 'function' && window.Memory && window.Share) break;
+    if (typeof getTimeSlot === 'function' && window.Memory && window.Share &&
+        document.readyState === 'complete') break;
     await sleep(150);
   }
   const M = window.Memory;
