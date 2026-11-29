@@ -300,6 +300,58 @@
     return s;
   }
 
+  /**
+   * 向量选歌器打分（情绪坐标 + 时段 + 底噪 + 维度IDF + 防重复）
+   * 返回排序后的前 N 首；曲库数据源没就绪时返回 null，调用方退回老逻辑。
+   */
+  function vectorRank(text) {
+    const VS = root.VectorSelector;
+    const CAT = root.CATALOG;
+    if (!VS || !VS.pickSongs || !CAT || !CAT.length) return null;
+    const mem = memoryWeights();
+    const timeSlot = (typeof root.getTimeSlot === 'function') ? root.getTimeSlot() : 'night';
+    let ambience = '';
+    try { ambience = (root.Ambience && root.Ambience.getMode) ? root.Ambience.getMode() : ''; } catch (e) {}
+    let ranked;
+    try {
+      ranked = VS.pickSongs(CAT, {
+        text: text,
+        timeSlot: timeSlot,
+        ambience: ambience,
+        recentNos: recentPlayed.slice(0, 5),
+        memoryDims: mem.dims || {}
+      }, 15);
+    } catch (e) { return null; }
+    if (!ranked || !ranked.length) return null;
+    // ── 叠加记忆档案加权（统一的后处理，不改向量选歌器本体）──
+    //   ① 常听维度：命中的维度按次数加权（上限 0.8，强偏好但仍能被情绪翻盘）
+    //   ② 青春期区间：出生年 +10~+25 岁发行的歌 +0.35
+    // 不加这一步的话，向量选歌器里常听维度的权重只有 0.15×0.5=0.075，
+    // 压不过情绪匹配 —— 「懂你」就等于没做。
+    const by = mem.birthYear;
+    const favDims = Object.keys(mem.dims || {}).filter(d => (mem.dims[d] || 0) > 0);
+    if (by || favDims.length) {
+      ranked.forEach((r) => {
+        let bonus = 0;
+        if (favDims.length) {
+          const hit = (r.song.dims || []).filter(d => favDims.includes(d));
+          if (hit.length) {
+            const top = Math.max.apply(null, hit.map(d => mem.dims[d] || 0));
+            bonus += Math.min(0.8, 0.3 + top * 0.1);
+          }
+        }
+        const y = r.song && r.song.year;
+        if (by && y) {
+          const age = y - by;
+          if (age >= 10 && age <= 25) bonus += 0.35;
+        }
+        r.total = r.total + bonus;
+      });
+      ranked.sort((a, b) => b.total - a.total);
+    }
+    return ranked;
+  }
+
   /** 给每一盘磁带按维度打分 */
   function scoreTape(tape, intents) {
     if (!intents.length) return 0;
@@ -327,7 +379,24 @@
     const hit = lib.find(t => (t.title && text.includes(t.title)) || (t.artist && text.includes(t.artist)));
     if (hit) return hit;
 
-    // ② 按意图 → 维度打分（多意图加权，不是第一个命中就定）
+    // ② 向量选歌器：情绪坐标 + 时段 + 底噪 + 维度IDF（曲库数据源就绪时优先走这条）
+    const ranked = vectorRank(text);
+    if (ranked && ranked.length) {
+      const byNo = {};
+      lib.forEach((t) => { byNo[t.no] = t; });
+      const top = ranked[0].total;
+      const pool = ranked
+        .filter((r) => r.total >= top - 0.25)
+        .map((r) => byNo[r.song.no])
+        .filter(Boolean);
+      if (pool.length) {
+        const fresh = pool.filter((t) => recentPlayed.indexOf(t.no) < 0);
+        const finalPool = fresh.length ? fresh : pool;
+        return finalPool[Math.floor(Math.random() * finalPool.length)];
+      }
+    }
+
+    // ③ 按意图 → 维度打分（多意图加权，不是第一个命中就定）—— 老逻辑兜底
     const intents = matchIntents(text);
     const mw = memoryWeights();
     let pool = lib;
@@ -358,7 +427,7 @@
       }
     }
 
-    // ③ 避开最近 5 首
+    // ④ 避开最近 5 首
     const fresh = pool.filter(t => recentPlayed.indexOf(t.no) < 0);
     const finalPool = fresh.length ? fresh : pool;
     return finalPool[Math.floor(Math.random() * finalPool.length)];
@@ -373,8 +442,9 @@
     st.performing = false;
   }
 
-  function performSwap(targetTape) {
+  function performSwap(targetTape, opts) {
     if (!targetTape) return false;
+    opts = opts || {};
     clearPerform();
     st.performing = true;
     const t0 = performance.now();
@@ -382,10 +452,14 @@
     // 0.0s 切回 Walkman 视图
     if (typeof root.switchToWalkmanMode === 'function') root.switchToWalkmanMode();
     // 0.2s 弹出卡带架
-    st.performTimers.push(setTimeout(() => {
-      if (!st.performing) return;
-      if (typeof root.toggleEjectDrawer === 'function') root.toggleEjectDrawer(true);
-    }, 200));
+    // 漂流磁带场景要跳过：手机上这是一整屏卡片列表，闪开又闪关，
+    // 看起来就像「页面又自己打开了一次」。
+    if (!opts.skipDrawer) {
+      st.performTimers.push(setTimeout(() => {
+        if (!st.performing) return;
+        if (typeof root.toggleEjectDrawer === 'function') root.toggleEjectDrawer(true);
+      }, 200));
+    }
     // 0.5s 滚动定位 + 高亮
     st.performTimers.push(setTimeout(() => {
       if (!st.performing) return;

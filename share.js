@@ -489,9 +489,10 @@
       : B.withoutNote.replace('{from}', from);
 
     // 自动执行翻带演出装入并播放
-    setTimeout(() => {
+    const doSwap = () => {
       if (root.Studio && root.Studio.performSwap) {
-        root.Studio.performSwap(tape);
+        // skipDrawer：漂流感磁带直接装带播放，不弹卡带架（手机上是全屏遮挡）
+        root.Studio.performSwap(tape, { skipDrawer: true });
       } else {
         const st = (typeof state !== 'undefined') ? state : null;
         if (st) { st.selectedTape = tape; if (typeof insertAndPlaySelectedTape === 'function') insertAndPlaySelectedTape(); }
@@ -500,6 +501,33 @@
       setTimeout(() => {
         if (typeof appendHostMessage === 'function') appendHostMessage(line, false);
       }, 1400);
+    };
+
+    // 微信内置浏览器 / 移动端 / 音频被拦 → 先弹「拆封磁带」遮罩，
+    // 用户点一下再解锁音频并装带，保证「点完立刻出声」。
+    const env = (root.WeChatCloudBridge && root.WeChatCloudBridge.detectEnv)
+      ? root.WeChatCloudBridge.detectEnv() : null;
+    const ctx = (typeof getSharedAudioCtx === 'function') ? getSharedAudioCtx() : null;
+    const needUnseal = !!(env && (env.isWeChat || env.isMobile)) || !!(ctx && ctx.state !== 'running');
+
+    setTimeout(() => {
+      if (needUnseal && root.WeChatCloudBridge && root.WeChatCloudBridge.showUnsealOverlay) {
+        if (root.AudioGate && root.AudioGate.defer) root.AudioGate.defer();
+        root.WeChatCloudBridge.showUnsealOverlay({
+          from: from,
+          note: p.noteText || '',
+          tapeNo: tape.no,
+          onUnseal: () => {
+            // ① 同步唤醒音频（必须在用户手势的同步回调里）
+            try { root.WeChatCloudBridge.unlockAudioContext(ctx); } catch (e) {}
+            if (root.AudioGate) { root.AudioGate.release(); root.AudioGate.unlock(); }
+            // ② 再装带播放
+            doSwap();
+          }
+        });
+      } else {
+        doSwap();
+      }
     }, 900);
     return true;
   }

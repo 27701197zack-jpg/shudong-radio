@@ -1,0 +1,270 @@
+/**
+ * FM 19.82 树洞电台 · 微信/移动端熔断、云端 API 兜底与音频解锁模块
+ * 零外部依赖，兼容浏览器全局挂载 (window.WeChatCloudBridge) 与 Node.js require()
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) {
+    module.exports = factory();
+  } else {
+    root.WeChatCloudBridge = factory();
+  }
+})(typeof self !== 'undefined' ? self : this, function () {
+  const CLOUD_ENDPOINT = 'https://shudongio-proxy-xkcmukadpa.cn-hangzhou.fcapp.run';
+
+  /**
+   * 检测运行环境并给出推荐推理通道
+   * - 微信内置浏览器：强制 'cloud'（跳过本地 WASM 防 OOM 重载）
+   * - 非微信低内存/移动端：'small'（只加载 27MB 小模型）
+   * - 桌面高内存设备：'main'（完整双模型）
+   */
+  function detectEnv() {
+    const ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
+    const isWeChat = /MicroMessenger/i.test(ua);
+    const isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(ua);
+    const rawMem = typeof navigator !== 'undefined' ? navigator.deviceMemory : undefined;
+    const effectiveMem = typeof rawMem === 'number' ? rawMem : (isMobile || isWeChat ? 2 : 8);
+
+    if (isWeChat) {
+      return {
+        isWeChat: true,
+        isMobile,
+        deviceMemory: effectiveMem,
+        recommendedChannel: 'cloud',
+        shouldSkipLocalWasm: true,
+        degradeReason: 'WeChat WebView 内存保护，跳过本地 WASM，启用云端播音室'
+      };
+    }
+
+    if (effectiveMem < 4 || isMobile) {
+      return {
+        isWeChat: false,
+        isMobile,
+        deviceMemory: effectiveMem,
+        recommendedChannel: 'small',
+        shouldSkipLocalWasm: false,
+        degradeReason: rawMem !== undefined
+          ? `deviceMemory=${rawMem}，只加载小模型`
+          : '移动端默认内存保护，只加载小模型'
+      };
+    }
+
+    return {
+      isWeChat: false,
+      isMobile: false,
+      deviceMemory: effectiveMem,
+      recommendedChannel: 'main',
+      shouldSkipLocalWasm: false,
+      degradeReason: ''
+    };
+  }
+
+  /**
+   * 调用阿里云 FC + 智谱 glm-4-flash 云端中转
+   * 超时或网络异常时返回 { ok: false, reply: null }，由外层无缝退回预设话术池
+   */
+  async function askCloudRadio({ text, songTitle = '', timeSlot = 'night', timeoutMs = 4000, endpoint = CLOUD_ENDPOINT } = {}) {
+    const cleanText = String(text || '').trim().slice(0, 120);
+    if (!cleanText) {
+      return { ok: false, reply: null, latencyMs: 0, reason: 'empty_input' };
+    }
+
+    const start = Date.now();
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+
+    try {
+      const resp = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text: cleanText,
+          songTitle: String(songTitle || '').slice(0, 30),
+          timeSlot: String(timeSlot || 'night')
+        }),
+        signal: controller ? controller.signal : undefined
+      });
+
+      const latencyMs = Date.now() - start;
+      if (!resp.ok) {
+        return { ok: false, reply: null, latencyMs, reason: `http_${resp.status}` };
+      }
+
+      const data = await resp.json();
+      const reply = typeof data?.reply === 'string' ? data.reply.trim() : '';
+      if (!reply) {
+        return { ok: false, reply: null, latencyMs, reason: 'empty_reply' };
+      }
+
+      return { ok: true, reply, latencyMs, reason: '' };
+    } catch (err) {
+      const latencyMs = Date.now() - start;
+      const reason = err && err.name === 'AbortError' ? 'timeout' : (err?.message || 'network_error');
+      return { ok: false, reply: null, latencyMs, reason };
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  /**
+   * 同步唤醒 Web Audio 通道（必须在点击/触摸同步回调中调用）
+   * 附带 1 帧静音 buffer 彻底打通 iOS Safari / 微信 WKWebView 硬件输出
+   */
+  function unlockAudioContext(audioCtx) {
+    if (!audioCtx) return false;
+    try {
+      if (audioCtx.state === 'suspended' || audioCtx.state === 'interrupted') {
+        audioCtx.resume();
+      }
+      const emptyBuf = audioCtx.createBuffer(1, 1, 22050);
+      const src = audioCtx.createBufferSource();
+      src.buffer = emptyBuf;
+      src.connect(audioCtx.destination);
+      src.start(0);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * 监听微信 WeixinJSBridgeReady 与首次手势，双保险解锁 AudioContext
+   * @param {Function} getAudioCtx - 返回全局唯一 AudioContext 的 getter
+   * @param {Function} [onUnlocked] - 解锁后可选回调
+   */
+  function setupWeChatAudioUnlock(getAudioCtx, onUnlocked) {
+    if (typeof document === 'undefined') return;
+    let unlockedFired = false;
+
+    const tryUnlock = () => {
+      const ctx = typeof getAudioCtx === 'function' ? getAudioCtx() : getAudioCtx;
+      if (!ctx) return;
+      unlockAudioContext(ctx);
+      if (ctx.state === 'running' && !unlockedFired) {
+        unlockedFired = true;
+        if (typeof onUnlocked === 'function') onUnlocked(ctx);
+      }
+    };
+
+    // 保险 1：微信桥接就绪事件
+    if (typeof WeixinJSBridge !== 'undefined') {
+      try {
+        WeixinJSBridge.invoke('getNetworkType', {}, tryUnlock);
+      } catch {
+        tryUnlock();
+      }
+    } else {
+      document.addEventListener('WeixinJSBridgeReady', function () {
+        try {
+          if (typeof WeixinJSBridge !== 'undefined') {
+            WeixinJSBridge.invoke('getNetworkType', {}, tryUnlock);
+          } else {
+            tryUnlock();
+          }
+        } catch {
+          tryUnlock();
+        }
+      }, false);
+    }
+
+    // 保险 2：首次用户手势兜底
+    const onFirstGesture = () => {
+      tryUnlock();
+      const ctx = typeof getAudioCtx === 'function' ? getAudioCtx() : getAudioCtx;
+      if (ctx && ctx.state === 'running') {
+        document.removeEventListener('touchstart', onFirstGesture);
+        document.removeEventListener('click', onFirstGesture);
+      }
+    };
+    document.addEventListener('touchstart', onFirstGesture, { passive: true });
+    document.addEventListener('click', onFirstGesture);
+  }
+
+  /**
+   * 扫码带 #tape= 进入且音频被锁时，弹出「拆封磁带」复古手势遮罩
+   * 在按钮点击的同步回调中执行 onUnseal()，确保 100% 出声
+   */
+  function showUnsealOverlay({ from = '一位深夜老伙计', note = '', tapeNo = '', onUnseal } = {}) {
+    if (typeof document === 'undefined') return null;
+
+    const existing = document.getElementById('fm1982-unseal-overlay');
+    if (existing) existing.remove();
+
+    const overlay = document.createElement('div');
+    overlay.id = 'fm1982-unseal-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.style.cssText = [
+      'position:fixed', 'inset:0', 'z-index:99999',
+      'background:rgba(17,14,29,0.92)', 'backdrop-filter:blur(6px)',
+      'display:flex', 'align-items:center', 'justify-content:center',
+      'padding:24px', 'font-family:system-ui,-apple-system,sans-serif'
+    ].join(';');
+
+    const card = document.createElement('div');
+    card.style.cssText = [
+      'width:100%', 'max-width:340px',
+      'background:#1a152e', 'border:1px solid rgba(255,174,82,0.45)',
+      'border-radius:12px', 'padding:24px 20px', 'text-align:center',
+      'color:#f4ead5', 'box-shadow:0 16px 40px rgba(0,0,0,0.6)'
+    ].join(';');
+
+    const badge = document.createElement('div');
+    badge.textContent = tapeNo ? `FM 19.82 · 漂流磁带 #${tapeNo}` : 'FM 19.82 · 漂流磁带';
+    badge.style.cssText = 'font-size:12px;letter-spacing:2px;color:#ffae52;margin-bottom:12px;';
+
+    const senderEl = document.createElement('div');
+    senderEl.textContent = `「${from}」托播音室给你留了这盘带子`;
+    senderEl.style.cssText = 'font-size:15px;line-height:1.6;margin-bottom:12px;color:#fff;';
+
+    card.appendChild(badge);
+    card.appendChild(senderEl);
+
+    if (note && note.trim()) {
+      const noteEl = document.createElement('div');
+      noteEl.textContent = `“${note.trim()}”`;
+      noteEl.style.cssText = [
+        'font-size:14px', 'line-height:1.7', 'color:#ffda9e',
+        'background:rgba(255,174,82,0.08)', 'border-radius:8px',
+        'padding:10px 12px', 'margin-bottom:18px'
+      ].join(';');
+      card.appendChild(noteEl);
+    }
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = '▶ 放入随身听收听';
+    btn.style.cssText = [
+      'width:100%', 'padding:12px 16px', 'border:none', 'border-radius:8px',
+      'background:#ffae52', 'color:#110e1d', 'font-size:15px', 'font-weight:700',
+      'cursor:pointer', 'letter-spacing:1px'
+    ].join(';');
+
+    const tip = document.createElement('div');
+    tip.textContent = '如使用 iPhone，请确认机身左侧未拨至静音';
+    tip.style.cssText = 'font-size:11px;color:rgba(244,234,213,0.55);margin-top:10px;';
+
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      overlay.remove();
+      if (typeof onUnseal === 'function') {
+        onUnseal();
+      }
+    });
+
+    card.appendChild(btn);
+    card.appendChild(tip);
+    overlay.appendChild(card);
+    document.body.appendChild(overlay);
+    return overlay;
+  }
+
+  return {
+    CLOUD_ENDPOINT,
+    detectEnv,
+    askCloudRadio,
+    unlockAudioContext,
+    setupWeChatAudioUnlock,
+    showUnsealOverlay
+  };
+});

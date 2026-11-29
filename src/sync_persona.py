@@ -149,6 +149,36 @@ def build(texts):
         m = re.search(r"\n  \};\n", cfg)
         cfg = cfg[: m.start()] + ts_block + cfg[m.start():]
 
+    # 两级情绪危机红线（distress / highRisk）
+    cr = texts.get("crisisResponses", {})
+    if cr:
+        crisis_block = (
+            "\n  /**\n"
+            "   * 安全红线：情绪危机绝不进模型（本地模型和云端 API 都不走），强制走人工话术\n"
+            "   * 两级：highRisk（明确自伤/轻生）最高优先级直接截断；distress（重度沮丧）次级\n"
+            "   */\n"
+            "  root.CRISIS_KEYWORDS_HIGH = %s;\n"
+            "  root.CRISIS_KEYWORDS_DISTRESS = %s;\n"
+            "  root.CRISIS_RESPONSES = {\n"
+            "    distress: %s,\n"
+            "    highRisk: %s\n"
+            "  };\n"
+            % (
+                "/自杀|想死|轻生|不想活|活不下去|结束生命|了结自己|自残|割腕|跳楼|吞药|解脱|告别|最后一次|消失/",
+                "/撑不住|扛不住|受不了|熬不下去|崩溃|绝望|没意思|活着没意义|想放弃|好累|抑郁|想哭|心里堵|压力太大/",
+                json.dumps(cr.get("distress", {}).get("reply", ""), ensure_ascii=False),
+                json.dumps(cr.get("highRisk", {}).get("reply", ""), ensure_ascii=False),
+            )
+        )
+        # 替换掉旧的单级危机块：从「安全红线」注释开始，到 CRISIS_REPLY 结束的那一行 ;
+        i = cfg.find("  /**\n   * 安全红线：")
+        if i < 0:
+            raise SystemExit("[!] 找不到 persona-config.js 里的旧危机块起点")
+        j = cfg.find(";\n", cfg.find("root.CRISIS_REPLY", i))
+        if j < 0:
+            raise SystemExit("[!] 找不到 persona-config.js 里的旧危机块终点")
+        cfg = cfg[:i] + crisis_block.lstrip("\n") + cfg[j + 2:]
+
     # 插在 PersonaConfig 对象结尾（第 87 行那个 "  };"）
     if "nodes: {" not in cfg:
         m = re.search(r"\n  \};\n", cfg)
