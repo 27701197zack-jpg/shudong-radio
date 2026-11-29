@@ -4,7 +4,11 @@
   const log = (ok, n, x) => out.push((ok ? 'PASS' : 'FAIL') + ' | ' + n + (x ? ' | ' + x : ''));
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   // 等页面脚本就绪（tailwind CDN 慢的时候主脚本会被延迟）
-  for (let i = 0; i < 200 && typeof getTimeSlot !== 'function'; i++) await sleep(150);
+  // 等页面脚本就绪：主脚本 + memory.js 都要到（线上 CDN 慢时脚本是逐个执行的）
+  for (let i = 0; i < 300; i++) {
+    if (typeof getTimeSlot === 'function' && window.Memory && window.Share) break;
+    await sleep(150);
+  }
   const M = window.Memory;
 
   // ---- 1. 时段判断 ----
