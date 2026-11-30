@@ -74,8 +74,17 @@
       log(!!got && !got.cloudReason, '云端请求成功（没有降级原因）', st2 ? String(st2.cloudReason || '无') : '-');
       log(!!got && got.cloudLatencyMs > 0 && got.cloudLatencyMs < 9500, '云端延迟在超时窗口内',
           st2 ? st2.cloudLatencyMs + 'ms' : '-');
-      // 公屏里应该出现阿猫的回复；阿喵接力停顿 2.2~3.2s，再等它
-      await sleep(6000);
+      // 阿喵（云端接力）：接力停顿 2.2~3.2s，**再加一次云端往返**（实测 2~5.5s）
+      // → 最坏要等 10 秒开外。原来这里写死 sleep(6000)，
+      //    云端稍微慢一点就被误判成「接力失败」（实测线上偶发）。
+      //    改成轮询，别拿固定等待赌云端速度。
+      let cohostBubble = [];
+      for (let w = 0; w < 18; w++) {
+        await sleep(700);
+        cohostBubble = [...document.querySelectorAll('#messageList > *')]
+          .map(e => (e.textContent || '').trim()).filter(t => t.indexOf('阿喵') >= 0);
+        if (cohostBubble.length) break;
+      }
       const bubbles = [...document.querySelectorAll('#messageList > *')].map(e => (e.textContent || '').trim());
       const last = bubbles[bubbles.length - 1] || '';
       log(bubbles.length > 0 && last.length > 0, '公屏出现了回复', (last || '').slice(0, 80));
@@ -84,7 +93,6 @@
       const body = hostBubble.length ? hostBubble[hostBubble.length - 1].replace(/主播[^\n]*/, '') : '';
       log(body.trim().length >= 4, '阿猫有实质回复内容', body.trim().slice(0, 70));
       // 阿喵（云端接力）
-      const cohostBubble = bubbles.filter(b => b.indexOf('阿喵') >= 0);
       log(cohostBubble.length > 0, '阿喵也接上了（云端接力）', (cohostBubble[cohostBubble.length - 1] || '').slice(0, 60));
     }
   }

@@ -3882,7 +3882,7 @@
             ];
         const cres = await root.WeChatCloudBridge.askCloudRadio({
           messages: cm,
-          timeoutMs: cloudCalled ? 5000 : 9000,
+          timeoutMs: cloudCalled ? 7000 : 9000,
           maxTokens: COHOST.maxNewTokens || 48,
           temperature: 0.85
         });
@@ -3992,8 +3992,11 @@
             //    FC 函数冷启动（首次实例化 + 预热）实测要 6~8 秒，
             //    4 秒/6 秒都会把第一次对话直接判成超时 → 用户只看到预设树洞，
             //    根本不知道云端其实能用。稳态请求实测 1.5~2.8 秒。
-            //    所以：首次 9 秒（冷启动），之后 5 秒。
-            timeoutMs: cloudCalled ? 5000 : 9000,
+            //    所以：首次 9 秒（冷启动），之后 7 秒。
+            //    ⚠️ 稳态别再压回 5 秒：线上实测往返 1.9~5.6 秒，
+            //    5 秒预算正好卡在边上 —— 阿喵接力那一次调用（还要再等 2.2~3.2s 停顿）
+            //    有一半概率被判超时 → 用户看到「阿猫说了、阿喵没接上」。
+            timeoutMs: cloudCalled ? 7000 : 9000,
             maxTokens: HOST.maxNewTokens || 96
           });
           diag.cloudLatencyMs = res.latencyMs;
