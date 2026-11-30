@@ -314,13 +314,18 @@
     try { ambience = (root.Ambience && root.Ambience.getMode) ? root.Ambience.getMode() : ''; } catch (e) {}
     let ranked;
     try {
+      // ⚠️ 候选必须取**全量**曲库，不能只取向量前 15 名。
+      //    记忆加权是后处理（下面再加 bonus），如果先截到前 15 再加权，
+      //    用户「常听维度」的歌可能压根不在前 15 里 → 加权根本轮不到它，
+      //    「越听越懂你」就是一句空话。加权后仍然只交回前 15，
+      //    所以没有记忆档案的用户，选歌结果和以前**一模一样**。
       ranked = VS.pickSongs(CAT, {
         text: text,
         timeSlot: timeSlot,
         ambience: ambience,
         recentNos: recentPlayed.slice(0, 5),
         memoryDims: mem.dims || {}
-      }, 15);
+      }, CAT.length);
     } catch (e) { return null; }
     if (!ranked || !ranked.length) return null;
     // ── 叠加记忆档案加权（统一的后处理，不改向量选歌器本体）──
@@ -349,7 +354,8 @@
       });
       ranked.sort((a, b) => b.total - a.total);
     }
-    return ranked;
+    // 只把加权后的前 15 名交回去（无记忆档案时排序与旧版完全相同）
+    return ranked.slice(0, 15);
   }
 
   /** 给每一盘磁带按维度打分 */

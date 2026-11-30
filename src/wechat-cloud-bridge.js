@@ -96,47 +96,76 @@
     }
 
     const start = Date.now();
-    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+    const deadline = start + timeoutMs;
+    const payload = JSON.stringify({
+      model: model,
+      messages: msgs,
+      max_tokens: maxTokens,
+      temperature: temperature
+    });
 
-    try {
-      const resp = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: model,
-          messages: msgs,
-          max_tokens: maxTokens,
-          temperature: temperature
-        }),
-        signal: controller ? controller.signal : undefined
-      });
+    // 单次尝试（带独立超时）
+    async function once(budgetMs) {
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), budgetMs) : null;
+      try {
+        const resp = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: payload,
+          signal: controller ? controller.signal : undefined
+        });
 
-      const latencyMs = Date.now() - start;
-      if (!resp.ok) {
-        return { ok: false, reply: null, latencyMs, reason: `http_${resp.status}` };
+        const latencyMs = Date.now() - start;
+        if (!resp.ok) {
+          return { ok: false, reply: null, latencyMs, reason: `http_${resp.status}` };
+        }
+
+        const data = await resp.json();
+        // OpenAI 兼容形状；同时兼容 { reply } 的旧形状
+        const reply =
+          (data && data.choices && data.choices[0] && data.choices[0].message &&
+            typeof data.choices[0].message.content === 'string'
+              ? data.choices[0].message.content.trim()
+              : '')
+          || (data && typeof data.reply === 'string' ? data.reply.trim() : '');
+        if (!reply) {
+          return { ok: false, reply: null, latencyMs, reason: 'empty_reply' };
+        }
+
+        return { ok: true, reply, latencyMs, reason: '' };
+      } catch (err) {
+        const latencyMs = Date.now() - start;
+        const isTimeout = !!(err && err.name === 'AbortError');
+        const reason = isTimeout ? 'timeout' : (err?.message || 'network_error');
+        // net=true 表示是网络层抖动（断流/DNS/CORS 被挡），值得重试；
+        // 超时不算 —— 那是慢，不是抖。
+        return { ok: false, reply: null, latencyMs, reason, net: !isTimeout };
+      } finally {
+        if (timer) clearTimeout(timer);
       }
-
-      const data = await resp.json();
-      // OpenAI 兼容形状；同时兼容 { reply } 的旧形状
-      const reply =
-        (data && data.choices && data.choices[0] && data.choices[0].message &&
-          typeof data.choices[0].message.content === 'string'
-          ? data.choices[0].message.content.trim()
-          : '')
-        || (data && typeof data.reply === 'string' ? data.reply.trim() : '');
-      if (!reply) {
-        return { ok: false, reply: null, latencyMs, reason: 'empty_reply' };
-      }
-
-      return { ok: true, reply, latencyMs, reason: '' };
-    } catch (err) {
-      const latencyMs = Date.now() - start;
-      const reason = err && err.name === 'AbortError' ? 'timeout' : (err?.message || 'network_error');
-      return { ok: false, reply: null, latencyMs, reason };
-    } finally {
-      if (timer) clearTimeout(timer);
     }
+
+    // ⚠️ 这个代理偶尔会**快速**回一个 5xx / 429 / 400：同样的请求体用 curl
+    //    连打十几次都能过，所以不是请求体的问题，是它上游的抖动。
+    //    一次偶发 400 就把用户丢回本地预设树洞，太浪费 —— 重试一次。
+    //
+    //    重试预算：**只在还剩时间时重试**。
+    //    FC 冷启动首次可能要 6~8 秒，第一次调用会把整个预算吃掉，
+    //    这时既没预算也该不重试（超时不是抖动）；
+    //    反过来，400 这种 300ms 就返回的失败，还剩 8 秒多，重试绰绰有余。
+    let last = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const left = deadline - Date.now();
+      if (attempt > 0 && left < 800) break;   // 预算不够就别试了
+      last = await once(Math.max(400, left));
+      if (last.ok) { last.attempts = attempt + 1; return last; }
+      // 只重试「抖动类」的错误：5xx / 429 / 偶发 400 / 网络层断流
+      const jittery = /^http_(5\d\d|429|400)$/.test(last.reason || '') || last.net === true;
+      if (!jittery) break;
+      last.attempts = attempt + 1;
+    }
+    return last || { ok: false, reply: null, latencyMs: 0, reason: 'no_attempt' };
   }
 
   /**

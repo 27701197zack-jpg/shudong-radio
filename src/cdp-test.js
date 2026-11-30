@@ -118,6 +118,24 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   } catch (e) { console.log('[cdp] 导航失败:', e.message); }
   await sleep(1200);
 
+  // ⚠️ UA override 偶尔会没落到页面上（实测偶发，表现为
+  //    「识别为微信内置浏览器」false → 熔断逻辑整条走错分支）。
+  //    这里自己核对一次：不对就重设一遍，重设后立刻生效，不用重新加载。
+  if (process.env.FM_UA) {
+    const want = process.env.FM_UA;
+    for (let i = 0; i < 3; i++) {
+      const r = await send('Runtime.evaluate', {
+        expression: 'String(navigator.userAgent || "")',
+        returnByValue: true
+      });
+      const got = (r.result && r.result.value) || '';
+      if (got === want) { if (i) console.log('[cdp] UA 重设后生效'); break; }
+      await send('Emulation.setUserAgentOverride', { userAgent: want });
+      console.log('[cdp] UA 未生效，重设第 ' + (i + 1) + ' 次｜当前=' + got.slice(0, 40));
+      await sleep(300);
+    }
+  }
+
   if (injectFile && !injected) {
     const fs = require('fs');
     const code = fs.readFileSync(injectFile, 'utf8');

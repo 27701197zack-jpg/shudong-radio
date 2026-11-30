@@ -134,16 +134,22 @@
     clearInterval(tm);
     log(ticks >= el * 1000 / 40 * 0.8, '串行推理：主线程不卡', ticks + ' ticks / 期望 ~' + Math.round(el * 25) + '（推理 ' + el.toFixed(1) + 's）');
     // ⚠️ 不要拿「推理前捕获的那个引擎」比 —— 推理期间如果 AI 顺手点了歌，
-    //    会换带子、重建引擎（这是设计如此：新歌 = 新引擎），旧引擎被 stop()，
-    //    它的 beat 会被冻结在 0，看起来像「音乐停了」，其实是断言写错了。
-    //    正确做法：看**当前**引擎是否还在推进。
-    const e1 = typeof musicEngine !== 'undefined' ? musicEngine : null;
-    const s1 = e1 && e1.currentBeat ? e1.currentBeat() : -1;
+    //    会换带子：stopPlayback() 把旧引擎 stop() 并置 null，
+    //    新引擎要等 Chord32.compile() 完才建起来（中间有个空窗期）。
+    //    旧引擎的 beat 会被冻结在 0，看起来像「音乐停了」，其实是断言写错了。
+    //    正确做法：等**当前**引擎就位并重新起播，再采样两次比 beat。
+    let e1 = null, s1 = -1, s2 = -1, waited = 0;
+    for (let i = 0; i < 24; i++) {
+      e1 = typeof musicEngine !== 'undefined' ? musicEngine : null;
+      if (e1 && e1.playing) break;
+      await sleep(150); waited += 150;
+    }
+    if (e1 && e1.currentBeat) s1 = e1.currentBeat();
     await sleep(700);
-    const s2 = e1 && e1.currentBeat ? e1.currentBeat() : -1;
+    if (e1 && e1.currentBeat) s2 = e1.currentBeat();
     log(!!e1 && !!e1.playing && s2 > s1, '串行推理：磁带演奏持续推进',
         'beat ' + s1.toFixed(2) + ' → ' + s2.toFixed(2) +
-        (e1 !== eng ? '（期间换了带子，已重建引擎）' : ''));
+        (waited ? '（换带子后等引擎就位 ' + waited + 'ms）' : ''));
   }
 
   // ================= H. 公屏记忆池上限 ==================
