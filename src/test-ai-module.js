@@ -132,9 +132,18 @@
     });
     const el = (Date.now() - t0) / 1000;
     clearInterval(tm);
-    const b1 = eng && eng.currentBeat ? eng.currentBeat() : -1;
     log(ticks >= el * 1000 / 40 * 0.8, '串行推理：主线程不卡', ticks + ' ticks / 期望 ~' + Math.round(el * 25) + '（推理 ' + el.toFixed(1) + 's）');
-    log(b1 > b0, '串行推理：磁带演奏持续推进', 'beat ' + b0.toFixed(2) + ' → ' + b1.toFixed(2));
+    // ⚠️ 不要拿「推理前捕获的那个引擎」比 —— 推理期间如果 AI 顺手点了歌，
+    //    会换带子、重建引擎（这是设计如此：新歌 = 新引擎），旧引擎被 stop()，
+    //    它的 beat 会被冻结在 0，看起来像「音乐停了」，其实是断言写错了。
+    //    正确做法：看**当前**引擎是否还在推进。
+    const e1 = typeof musicEngine !== 'undefined' ? musicEngine : null;
+    const s1 = e1 && e1.currentBeat ? e1.currentBeat() : -1;
+    await sleep(700);
+    const s2 = e1 && e1.currentBeat ? e1.currentBeat() : -1;
+    log(!!e1 && !!e1.playing && s2 > s1, '串行推理：磁带演奏持续推进',
+        'beat ' + s1.toFixed(2) + ' → ' + s2.toFixed(2) +
+        (e1 !== eng ? '（期间换了带子，已重建引擎）' : ''));
   }
 
   // ================= H. 公屏记忆池上限 ==================
