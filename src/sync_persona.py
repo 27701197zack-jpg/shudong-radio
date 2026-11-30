@@ -165,19 +165,24 @@ def build(texts):
             "  };\n"
             % (
                 "/自杀|想死|轻生|不想活|活不下去|结束生命|了结自己|自残|割腕|跳楼|吞药|解脱|告别|最后一次|消失/",
-                "/撑不住|扛不住|受不了|熬不下去|崩溃|绝望|没意思|活着没意义|想放弃|好累|抑郁|想哭|心里堵|压力太大/",
+                # ⚠️ 别把「好累」「想哭」这种普通抱怨算进来 ——
+                #    否则一句「今天加班好累」就会收到热线话术，比不回复还糟。
+                #    只收真正「重度沮丧/绝望」的表达。
+                "/撑不住|扛不住|受不了|熬不下去|崩溃了|绝望|活着没意义|人生没意义|生活没意思|活着没意思|想放弃一切|抑郁|心里堵得慌|压力太大快撑|生无可恋/",
                 json.dumps(cr.get("distress", {}).get("reply", ""), ensure_ascii=False),
                 json.dumps(cr.get("highRisk", {}).get("reply", ""), ensure_ascii=False),
             )
         )
-        # 替换掉旧的单级危机块：从「安全红线」注释开始，到 CRISIS_REPLY 结束的那一行 ;
-        i = cfg.find("  /**\n   * 安全红线：")
-        if i < 0:
-            raise SystemExit("[!] 找不到 persona-config.js 里的旧危机块起点")
-        j = cfg.find(";\n", cfg.find("root.CRISIS_REPLY", i))
-        if j < 0:
-            raise SystemExit("[!] 找不到 persona-config.js 里的旧危机块终点")
-        cfg = cfg[:i] + crisis_block.lstrip("\n") + cfg[j + 2:]
+        # 幂等替换：不管现在是「旧的单级块」还是「已经生成过的两级块」，
+        # 都整段换掉（否则重复跑 sync 会插出两份危机块）
+        m = re.search(r"  /\*\*\n   \* 安全红线：.*?\n  \};\n", cfg, flags=re.S)
+        if m:
+            cfg = cfg[: m.start()] + crisis_block.lstrip("\n") + cfg[m.end():]
+        else:
+            m2 = re.search(r"\n\}\)\(window\);", cfg)
+            if not m2:
+                raise SystemExit("[!] 找不到 persona-config.js 的结尾锚点（危机块）")
+            cfg = cfg[: m2.start()] + crisis_block + cfg[m2.start():]
 
     # 插在 PersonaConfig 对象结尾（第 87 行那个 "  };"）
     if "nodes: {" not in cfg:

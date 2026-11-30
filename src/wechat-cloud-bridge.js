@@ -9,7 +9,10 @@
     root.WeChatCloudBridge = factory();
   }
 })(typeof self !== 'undefined' ? self : this, function () {
-  const CLOUD_ENDPOINT = 'https://shudongio-proxy-xkcmukadpa.cn-hangzhou.fcapp.run';
+  // 阿里云 FC 3.0 杭州区公网 HTTP 触发器（无需认证）
+  // ⚠️ 这个地址换过一次：旧的 -xkcmukadpa 自定义域名的 ingress 挂了
+  //    （HEAD 能秒回 403，GET/POST 零字节无响应），换 -logscgxevi 后正常。
+  const CLOUD_ENDPOINT = 'https://shudongio-proxy-logscgxevi.cn-hangzhou.fcapp.run';
 
   /**
    * 检测运行环境并给出推荐推理通道
@@ -62,9 +65,33 @@
    * 调用阿里云 FC + 智谱 glm-4-flash 云端中转
    * 超时或网络异常时返回 { ok: false, reply: null }，由外层无缝退回预设话术池
    */
-  async function askCloudRadio({ text, songTitle = '', timeSlot = 'night', timeoutMs = 4000, endpoint = CLOUD_ENDPOINT } = {}) {
+  /**
+   * 调阿里云 FC + 智谱 glm-4-flash 云端中转。
+   *
+   * ⚠️ 协议说明（踩过坑）：
+   *   这个 FC 函数是**裸的 OpenAI 兼容代理**，只认 { model, messages }，
+   *   返回 { choices: [{ message: { content } }] }。
+   *   如果只传 { text, songTitle, timeSlot }，它会走桩分支，
+   *   永远回一句「你好，测试成功！」—— 那是假通，不是阿猫在说话。
+   *   所以**人格提示词必须由前端自己拼进 messages**（人格文案在 persona-config.js 里，
+   *   比放在云端更可控、也更好迭代）。
+   *
+   * 超时或网络异常时返回 { ok: false, reply: null }，由外层无缝退回预设话术池。
+   */
+  async function askCloudRadio({
+    text = '', songTitle = '', timeSlot = 'night', timeoutMs = 4000,
+    endpoint = CLOUD_ENDPOINT, messages = null,
+    model = 'glm-4-flash', maxTokens = 160, temperature = 0.75
+  } = {}) {
     const cleanText = String(text || '').trim().slice(0, 120);
-    if (!cleanText) {
+    let msgs = null;
+    if (Array.isArray(messages) && messages.length) {
+      msgs = messages;
+    } else if (cleanText) {
+      // 没给 messages 时，兜底拼一条最简的（仍走 OpenAI 格式）
+      msgs = [{ role: 'user', content: cleanText }];
+    }
+    if (!msgs) {
       return { ok: false, reply: null, latencyMs: 0, reason: 'empty_input' };
     }
 
@@ -77,9 +104,10 @@
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          text: cleanText,
-          songTitle: String(songTitle || '').slice(0, 30),
-          timeSlot: String(timeSlot || 'night')
+          model: model,
+          messages: msgs,
+          max_tokens: maxTokens,
+          temperature: temperature
         }),
         signal: controller ? controller.signal : undefined
       });
@@ -90,7 +118,13 @@
       }
 
       const data = await resp.json();
-      const reply = typeof data?.reply === 'string' ? data.reply.trim() : '';
+      // OpenAI 兼容形状；同时兼容 { reply } 的旧形状
+      const reply =
+        (data && data.choices && data.choices[0] && data.choices[0].message &&
+          typeof data.choices[0].message.content === 'string'
+          ? data.choices[0].message.content.trim()
+          : '')
+        || (data && typeof data.reply === 'string' ? data.reply.trim() : '');
       if (!reply) {
         return { ok: false, reply: null, latencyMs, reason: 'empty_reply' };
       }
@@ -103,6 +137,43 @@
     } finally {
       if (timer) clearTimeout(timer);
     }
+  }
+
+  /**
+   * 云端连通性自检：GET 探活 + 一次最小 POST。
+   * 给 ?debug=1 面板的「测云端」按钮用。
+   */
+  async function probeCloud(endpoint = CLOUD_ENDPOINT, timeoutMs = 6000) {
+    const out = { alive: false, chat: false, latencyMs: 0, reply: '', error: '' };
+    const t0 = Date.now();
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctl ? setTimeout(() => ctl.abort(), timeoutMs) : null;
+    try {
+      const r = await fetch(endpoint, {
+        method: 'GET',
+        headers: { 'Accept': 'application/json' },
+        signal: ctl ? ctl.signal : undefined
+      });
+      out.alive = !!r.ok;
+      if (!r.ok) out.error = 'HTTP ' + r.status;
+    } catch (e) {
+      out.error = (e && e.name === 'AbortError') ? '探活超时' : (e && e.message) || 'network_error';
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+    if (out.alive) {
+      const res = await askCloudRadio({
+        messages: [{ role: 'user', content: '报个平安' }],
+        timeoutMs: timeoutMs,
+        endpoint
+      });
+      out.chat = !!res.ok;
+      out.latencyMs = res.latencyMs;
+      out.reply = res.reply || '';
+      if (!res.ok) out.error = res.reason || 'chat_failed';
+    }
+    out.totalMs = Date.now() - t0;
+    return out;
   }
 
   /**
@@ -263,6 +334,7 @@
     CLOUD_ENDPOINT,
     detectEnv,
     askCloudRadio,
+    probeCloud,
     unlockAudioContext,
     setupWeChatAudioUnlock,
     showUnsealOverlay

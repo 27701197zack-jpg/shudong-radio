@@ -15,7 +15,8 @@ fs.rmSync(PROFILE, { recursive: true, force: true });
 const chrome = spawn(CHROME, [
   '--remote-debugging-port=' + PORT, '--user-data-dir=' + PROFILE,
   '--no-first-run', '--no-default-browser-check', '--allow-file-access-from-files',
-  '--autoplay-policy=no-user-gesture-required', '--window-size=1200,1600', 'about:blank',
+  '--autoplay-policy=no-user-gesture-required',
+  '--window-size=' + (process.env.FM_WINDOW || '1200,1600'), 'about:blank',
 ], { stdio: 'ignore' });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -42,6 +43,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await new Promise((r) => sock.addEventListener('open', r));
   await send('Runtime.enable');
   await send('Page.enable');
+  if (process.env.FM_UA) {
+    try { await send('Emulation.setUserAgentOverride', { userAgent: process.env.FM_UA }); } catch (e) {}
+  }
   await sleep(waitMs);
   if (clipJs !== 'null') { await send('Runtime.evaluate', { expression: clipJs }); await sleep(postDelay); }
   const shot = await send('Page.captureScreenshot', { format: 'png' });

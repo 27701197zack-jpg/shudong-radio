@@ -2273,8 +2273,9 @@
       if (shelfEl) shelfEl.scrollLeft = 0;
     }
 
-    function insertAndPlaySelectedTape() {
-      cancelPendingAiReply();
+    function insertAndPlaySelectedTape(keepRelay) {
+      // 手动装带（用户点卡带）→ 取消接力；自动装带（AI 顺手点歌）→ 保留接力
+      cancelPendingAiReply(!!keepRelay);
       state.isEjected = false;
       state.pendingGuessTape = state.selectedTape;
       state.guessAttemptCount = 0;
@@ -2403,8 +2404,34 @@
         el.textContent =
           'channel  ' + (st.channel || '-') + '   status ' + (st.status || '-') + '   backend ' + (st.backend || '-') + '\n' +
           'first    ' + (st.firstTokenMs != null ? st.firstTokenMs + ' ms' : '-') + '   degraded ' + (st.degraded || '-') + '\n' +
+          'cloud    ' + (st.cloudLatencyMs != null ? st.cloudLatencyMs + ' ms' : '-') + '   ' + (st.cloudReason || '-') + '\n' +
           'guard    ' + (hits.length ? hits.join('  ') : '无拦截');
       }, 500);
+      // 云端自检按钮：不用 curl，在面板上点一下就知道通没通
+      // （按钮用 JS 动态创建，不动 index.html 的静态结构）
+      let btn = document.getElementById('debugProbeCloud');
+      if (!btn) {
+        btn = document.createElement('button');
+        btn.id = 'debugProbeCloud';
+        btn.type = 'button';
+        btn.textContent = '测云端';
+        btn.style.cssText = 'margin-top:6px;padding:3px 10px;font-size:11px;cursor:pointer;' +
+          'background:#1b2033;color:#ffae52;border:1px solid #ffae52;border-radius:4px;';
+        el.appendChild(btn);
+      }
+      if (btn && !btn.dataset.bound) {
+        btn.dataset.bound = '1';
+        btn.addEventListener('click', async () => {
+          btn.textContent = '测云端…';
+          if (!window.WeChatCloudBridge || !window.WeChatCloudBridge.probeCloud) {
+            btn.textContent = '云桥不可用'; return;
+          }
+          const r = await window.WeChatCloudBridge.probeCloud();
+          btn.textContent = r.alive
+            ? (r.chat ? ('云端 ✓ ' + r.latencyMs + 'ms') : ('探活✓ 但对话失败:' + r.error))
+            : ('云端 ✗ ' + (r.error || '不通'));
+        });
+      }
     }
 
     // ---- 推理微演出：Worker 在算的时候，麦克风红灯微闪、电平条轻跳 ----
@@ -2947,11 +2974,14 @@
       }
     }
 
-    function cancelPendingAiReply() {
+    function cancelPendingAiReply(keepRelay) {
       state.activeRequestId += 1;
-      if (window.TreeholeAI) {
+      if (window.TreeholeAI && !keepRelay) {
         window.TreeholeAI.abortCurrent();
       }
+      // keepRelay=true（自动装带这类流程）：
+      //   既不打断正在跑的推理，也不作废阿喵已经排好的接力 ——
+      //   否则「AI 顺手点歌 → 自动装带」会把双人电台变成单人电台。
     }
 
     function tryRuleIntercept(rawInput) {
@@ -3343,6 +3373,7 @@
       const pending = new Map();
       // 诊断（?debug=1 面板用）
       const diag = { degraded: null, firstTokenMs: null, guardHits: [], cloudLatencyMs: null, cloudReason: '' };
+      let cloudCalled = false;   // 云端是否已经调过（决定超时策略：冷启动 vs 稳态）
 
       // ---- 公屏共享记忆池：最近 6 条，带角色标签 ----
       const publicScreen = [];
@@ -3737,6 +3768,10 @@
       }
 
       async function cohostReply({ hostLine, tape }) {
+        // 微信云端通道：端侧小模型刻意不加载 → 阿喵也走云端
+        if ((status === 'cloud' || cloudChannel()) && (!pool.small || !pool.small.ready)) {
+          return await cloudCohost({ hostLine, tape });
+        }
         if (!pool.small || !pool.small.ready) return '';
         const messages = buildCohostMessages({ hostLine, tape });
         const raw = await enqueue(() => askWorker('small', {
@@ -3811,9 +3846,59 @@
         return loadPromise;
       }
 
+      /**
+       * 微信云端通道下的「阿喵」：端侧小模型刻意不加载 → 阿喵也走云端，
+       * 否则微信端只剩主播一个人说话，双人电台变单人电台。
+       * 返回 '' 表示云端没给出可用的话（调用方回落到预设话术）。
+       */
+      async function cloudCohost({ hostLine, tape, brief, spoilerSafe }) {
+        // ⚠️ 云端用**干净的人设提示词**，不要塞 buildCohostMessages：
+        //    那个 few-shot 里全是具体场景（自行车队、晚自习…），
+        //    0.1B 端侧模型能照着演，glm-4-flash 会直接把场景抄出来当成自己的话。
+        let safeLine = String(hostLine || '').slice(0, 120);
+        if (spoilerSafe && tape) {
+          const lib = (typeof TAPE_LIBRARY !== 'undefined' ? TAPE_LIBRARY : []);
+          const names = [];
+          lib.forEach((t) => {
+            if (!t) return;
+            [t.title, t.artist].forEach((v) => {
+              if (!v) return;
+              names.push(String(v));
+              String(v).split(/[/·、（()、,，\s]+/).forEach((part) => { if (part.length >= 2) names.push(part); });
+            });
+          });
+          names.forEach((w) => { if (w) safeLine = safeLine.split(w).join('某盘'); });
+        }
+        const cm = brief
+          ? [
+              { role: 'system', content: COHOST.prompt + '。你只是旁边搭腔的同伴，说一句话就好。' },
+              { role: 'user', content: '带子转到头了，简短提醒一句。' }
+            ]
+          : [
+              { role: 'system', content: COHOST.prompt +
+                  '。你是阿喵，只在旁边附和主播一句：10~20 个字，像朋友搭腔。' +
+                  '不要复述主播说过的话，不要提问，不要编造具体场景，只针对主播这一句说。' },
+              { role: 'user', content: '主播刚说：' + safeLine + '\n你搭一句腔。' }
+            ];
+        const cres = await root.WeChatCloudBridge.askCloudRadio({
+          messages: cm,
+          timeoutMs: cloudCalled ? 5000 : 9000,
+          maxTokens: COHOST.maxNewTokens || 48,
+          temperature: 0.85
+        });
+        cloudCalled = true;
+        if (!cres.ok || !cres.reply) return '';
+        const cg = guardCheck(cres.reply, tape);
+        return cg.ok ? cres.reply : pickFallback(COHOST);
+      }
+
       // 对外：阿喵单独说一句（节点 A/B/C 的附和、节点 D 的帮腔）
       // 注意：参数别叫 pool —— 会遮蔽模块级的引擎注册表 pool
       async function cohostReply({ hostLine, tape, brief, invite, spoilerSafe, fallbackPool }) {
+        // 微信云端通道：端侧小模型没有 → 阿喵改走云端
+        if ((status === 'cloud' || cloudChannel()) && (!pool.small || !pool.small.ready)) {
+          return await cloudCohost({ hostLine, tape, brief, spoilerSafe });
+        }
         if (!pool.small || !pool.small.ready) return '';
         let messages;
         if (brief) {
@@ -3885,14 +3970,35 @@
 
         // 4. 微信内置浏览器 → 云端播音室（阿里云 FC + 智谱），4 秒超时就退回预设树洞
         if (status === 'cloud' || cloudChannel()) {
+          // ⚠️ 云端函数是「裸的 OpenAI 兼容代理」，只认 { model, messages }。
+          //    人格提示词必须由前端拼进 messages —— 文案在 persona-config.js 里，
+          //    比放在云端更可控、也更好迭代。
+          let cloudMsgs = null;
+          try {
+            cloudMsgs = buildHostMessages({ userText, tape, hook, spoilerSafe });
+          } catch (e) { cloudMsgs = null; }
+          if (!cloudMsgs || !cloudMsgs.length) {
+            cloudMsgs = [
+              { role: 'system', content: HOST.prompt + '（说话简短，不超过两句话，像朋友不像客服）' },
+              { role: 'user', content: String(userText || '') }
+            ];
+          }
           const res = await root.WeChatCloudBridge.askCloudRadio({
             text: userText,
             songTitle: tape ? tape.title : '',
             timeSlot: typeof getTimeSlot === 'function' ? getTimeSlot() : 'night',
-            timeoutMs: 4000
+            messages: cloudMsgs,
+            // ⚠️ 超时不能一刀切 4 秒：
+            //    FC 函数冷启动（首次实例化 + 预热）实测要 6~8 秒，
+            //    4 秒/6 秒都会把第一次对话直接判成超时 → 用户只看到预设树洞，
+            //    根本不知道云端其实能用。稳态请求实测 1.5~2.8 秒。
+            //    所以：首次 9 秒（冷启动），之后 5 秒。
+            timeoutMs: cloudCalled ? 5000 : 9000,
+            maxTokens: HOST.maxNewTokens || 96
           });
           diag.cloudLatencyMs = res.latencyMs;
           diag.cloudReason = res.reason || '';
+          cloudCalled = true;
           if (res.ok && res.reply) {
             const g = guardCheck(res.reply, tape);
             const final = g.ok ? res.reply : pickFallback(HOST);
@@ -3961,7 +4067,19 @@
           pending.clear();
         },
         abortCurrent() { this.interrupt(); },
-        isReady() { return status === 'ready' && !!(pool.main && pool.main.ready); },
+        /**
+         * 只清掉「还没说出口的接力」，不打断正在跑的生成、也不作废 generation。
+         * 用于「AI 顺手点歌 → 自动装带」这种自动流程：
+         * 装带会调用 cancelPendingAiReply()，如果连接力一起清了，
+         * 阿喵就永远接不上话（双人电台变单人）。
+         */
+        clearPendingRelay() { clearRelay(); },
+        // ⚠️ 微信通道下端侧模型刻意不加载，但「云端播音室」是随时可聊的 ——
+        //    这里必须返回 true，否则听众发消息会绕过 AI 分支，直接落到本地预设树洞。
+        isReady() {
+          if (status === 'cloud') return true;
+          return status === 'ready' && !!(pool.main && pool.main.ready);
+        },
         isCohostReady() { return !!(pool.small && pool.small.ready); },
         getStatus() {
           const host = !!(pool.main && pool.main.ready);

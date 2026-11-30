@@ -475,7 +475,8 @@
       if (!st.performing) return;
       const stt = S();
       if (stt) stt.selectedTape = targetTape;
-      if (typeof root.insertAndPlaySelectedTape === 'function') root.insertAndPlaySelectedTape();
+      // keepRelay=true：自动装带不该作废阿喵已经排好的接力（否则双人变单人）
+      if (typeof root.insertAndPlaySelectedTape === 'function') root.insertAndPlaySelectedTape(true);
       st.performing = false;
     }, 1200));
     return true;

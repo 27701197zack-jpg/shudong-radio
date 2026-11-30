@@ -53,6 +53,42 @@
   log(!!(window.CATALOG && window.CATALOG[0] && window.CATALOG[0].sender), '每首歌有固定点带人');
   log(!!(window.CATALOG && window.CATALOG[0] && window.CATALOG[0].valence !== undefined), '每首歌有情绪坐标');
 
+  // ── ⑧ 端到端：发一条消息 → 云端真的回一句 ──
+  {
+    const input = document.getElementById('replyInput');
+    const form = input ? input.closest('form') : null;
+    if (!input || !form) {
+      log(false, '云端端到端：能发消息', '找不到输入框');
+    } else {
+      input.value = '今天加班到现在，好累啊';
+      form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      // 等云端返回（最多 15 秒）
+      let waited = 0, got = null;
+      while (waited < 20000) {
+        await sleep(400); waited += 400;
+        const st = window.TreeholeAI ? window.TreeholeAI.getStatus() : null;
+        if (st && st.cloudLatencyMs != null) { got = st; break; }
+      }
+      const st2 = window.TreeholeAI ? window.TreeholeAI.getStatus() : null;
+      log(!!got, '云端请求完成（有耗时记录）', st2 ? ('latency=' + st2.cloudLatencyMs + 'ms reason=' + (st2.cloudReason || '-')) : '-');
+      log(!!got && !got.cloudReason, '云端请求成功（没有降级原因）', st2 ? String(st2.cloudReason || '无') : '-');
+      log(!!got && got.cloudLatencyMs > 0 && got.cloudLatencyMs < 9500, '云端延迟在超时窗口内',
+          st2 ? st2.cloudLatencyMs + 'ms' : '-');
+      // 公屏里应该出现阿猫的回复；阿喵接力停顿 2.2~3.2s，再等它
+      await sleep(6000);
+      const bubbles = [...document.querySelectorAll('#messageList > *')].map(e => (e.textContent || '').trim());
+      const last = bubbles[bubbles.length - 1] || '';
+      log(bubbles.length > 0 && last.length > 0, '公屏出现了回复', (last || '').slice(0, 80));
+      // 阿猫的回复要在场（不是只有标签）
+      const hostBubble = bubbles.filter(b => b.indexOf('阿猫') >= 0);
+      const body = hostBubble.length ? hostBubble[hostBubble.length - 1].replace(/主播[^\n]*/, '') : '';
+      log(body.trim().length >= 4, '阿猫有实质回复内容', body.trim().slice(0, 70));
+      // 阿喵（云端接力）
+      const cohostBubble = bubbles.filter(b => b.indexOf('阿喵') >= 0);
+      log(cohostBubble.length > 0, '阿喵也接上了（云端接力）', (cohostBubble[cohostBubble.length - 1] || '').slice(0, 60));
+    }
+  }
+
   const d = document.createElement('pre'); d.id = 'TESTOUT'; d.textContent = out.join('\n');
   document.body.appendChild(d);
 })();

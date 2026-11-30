@@ -53,7 +53,13 @@
   if (blocked) {
     let waited = 0;
     while (waited < 26000 && CTX().state !== 'running') { await sleep(300); waited += 300; }
-    await sleep(2500);
+    // 解锁之后还要等「自动装带 + 引擎起播」，用轮询而不是固定 sleep（消除时序抖动）
+    let w2 = 0;
+    while (w2 < 12000) {
+      const e = ENG();
+      if (e && e.playing && e.currentBeat() >= 0) break;
+      await sleep(250); w2 += 250;
+    }
 
     const ctx2 = CTX();
     log(ctx2.state === 'running', '轻触后 AudioContext 恢复运行', 'state=' + ctx2.state);
