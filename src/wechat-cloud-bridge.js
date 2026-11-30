@@ -20,6 +20,8 @@
    * - 非微信低内存/移动端：'small'（只加载 27MB 小模型）
    * - 桌面高内存设备：'main'（完整双模型）
    */
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
   function detectEnv() {
     const ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
     const isWeChat = /MicroMessenger/i.test(ua);
@@ -118,7 +120,21 @@
 
         const latencyMs = Date.now() - start;
         if (!resp.ok) {
-          return { ok: false, reply: null, latencyMs, reason: `http_${resp.status}` };
+          // ⚠️ 别把错误体吞掉：之前只报 `http_400`，看到 400 根本不知道是谁拒的
+          //    （上游模型？代理自己？内容策略？）。带上正文片段，调试面板才有用。
+          let detail = '';
+          try { detail = String(await resp.text() || '').replace(/\s+/g, ' ').slice(0, 300); } catch (e) {}
+          // 把现场留下来：出问题时只有「http_400」是查不出原因的，
+          // 得看得到「发了什么」+「对方说了什么」。
+          try {
+            console.warn('[云端] HTTP ' + resp.status + '｜返回：' + detail.slice(0, 200) +
+              '｜发出：' + payload.slice(0, 500));
+          } catch (e) {}
+          return {
+            ok: false, reply: null, latencyMs,
+            status: resp.status,
+            reason: `http_${resp.status}${detail ? ':' + detail : ''}`
+          };
         }
 
         const data = await resp.json();
@@ -161,8 +177,11 @@
       last = await once(Math.max(400, left));
       if (last.ok) { last.attempts = attempt + 1; return last; }
       // 只重试「抖动类」的错误：5xx / 429 / 偶发 400 / 网络层断流
-      const jittery = /^http_(5\d\d|429|400)$/.test(last.reason || '') || last.net === true;
+      const st = last.status || 0;
+      const jittery = (st >= 500 || st === 429 || st === 400) || last.net === true;
       if (!jittery) break;
+      // 抖一下再试：上游可能只是短暂卡住
+      await sleep(300);
       last.attempts = attempt + 1;
     }
     return last || { ok: false, reply: null, latencyMs: 0, reason: 'no_attempt' };
